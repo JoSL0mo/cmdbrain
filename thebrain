@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CmdBrain</title>
+<style>
+:root{--bg:#0b0f17;--panel:#111827;--panel2:#172033;--line:#243047;--txt:#e8eef9;--mut:#90a0ba;--acc:#7aa2ff;
+ --s0:#111827;--s1:#131b2c;--s2:#0f1626;--s3:#121a2a;--s4:#18233b;--s5:#0b1120;--hdr:rgba(9,13,21,.85);--hdr2:rgba(9,13,21,.97);
+ --glow:#18264a;--stripe:rgba(255,255,255,.025);--d1:#cfd9ee;--d2:#d9e4ff;--d3:#b8c5de;--hi:#fff;--on:#0b0f17;
+ --kt:#f1f5ff;--k1:#26324b;--k2:#1b2438;--kb:#3a4a69;--ff:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;--r:10px;--nr:14px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{
+  background:radial-gradient(1300px 760px at 50% -12%,var(--glow) 0%,var(--bg) 62%);
+  color:var(--txt);
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+header{
+  display:flex;align-items:center;gap:14px;padding:10px 16px;
+  border-bottom:1px solid var(--line);background:var(--hdr);
+  backdrop-filter:blur(8px);z-index:5;flex:0 0 auto;
+}
+.brand{font-weight:800;letter-spacing:.3px;white-space:nowrap;font-size:18px}
+.brand span{color:var(--acc)}
+header{position:relative}
+.sp{flex:1}
+nav{position:absolute;left:0;right:0;top:100%;display:none;flex-wrap:wrap;gap:6px;padding:10px 16px 12px;
+  background:var(--hdr2);border-bottom:1px solid var(--line);z-index:6;backdrop-filter:blur(8px)}
+nav.open{display:flex}
+.chip{
+  --c:#7aa2ff;display:inline-flex;align-items:center;gap:7px;
+  background:var(--s3);color:var(--txt);border:1px solid var(--line);
+  border-radius:999px;padding:5px 12px 5px 6px;font:inherit;font-size:14px;cursor:pointer;
+  transition:background .15s,border-color .15s,transform .15s;
+}
+.chip i{
+  font-style:normal;font-size:12px;font-weight:700;width:20px;height:20px;border-radius:50%;
+  display:grid;place-items:center;background:var(--c);color:var(--on);
+}
+.chip:hover{border-color:var(--c);transform:translateY(-1px)}
+.chip.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,var(--s3));box-shadow:0 0 0 1px var(--c) inset}
+.tools{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+.btn{
+  background:var(--s3);color:var(--txt);border:1px solid var(--line);border-radius:10px;
+  padding:6px 11px;font:inherit;font-size:14px;cursor:pointer;display:inline-flex;gap:7px;align-items:center;
+}
+.btn:hover{border-color:var(--acc)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:var(--s3);color:var(--mut);border:0;padding:6px 11px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.seg button.on{background:var(--acc);color:var(--on)}
+main{flex:1 1 auto;min-height:0;display:flex}
+body.portrait main{flex-direction:column}
+body.landscape main{flex-direction:row}
+#mapwrap{position:relative;overflow:hidden;min-height:0;min-width:0}
+body.portrait #mapwrap{flex:1 1 0;border-bottom:1px solid var(--line)}
+body.landscape #mapwrap{flex:3 1 0;border-right:1px solid var(--line)}
+#map{width:100%;height:100%;display:block}
+#detail{overflow:auto;min-height:0;min-width:0;padding:18px 22px 26px;scroll-behavior:smooth}
+body.portrait #detail{flex:2 1 0}
+body.landscape #detail{flex:2 1 0}
+footer{
+  flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;
+  padding:7px 12px;border-top:1px solid var(--line);background:var(--hdr);color:var(--mut);font-size:13px;
+}
+footer b{color:var(--txt);font-weight:600}
+
+/* map */
+.node{cursor:pointer}
+.node rect{fill:var(--s1);stroke:var(--c);stroke-opacity:.5;stroke-width:1.5;transition:fill .2s,stroke-opacity .2s}
+.node:hover rect{stroke-opacity:1}
+.node text{fill:var(--txt);font-size:14px;pointer-events:none;user-select:none}
+.node.root rect{fill:var(--s4);stroke:var(--acc);stroke-opacity:.9;stroke-width:2.5;rx:52px}
+.node.root text{font-size:21px;font-weight:800}
+.node.main rect{fill:color-mix(in srgb,var(--c) 28%,var(--s1));stroke-opacity:1;stroke-width:2}
+.node.main text{font-size:19px;font-weight:800}
+.brain path{fill:none;stroke:var(--acc);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.brain path:first-child{fill:color-mix(in srgb,var(--acc) 14%,transparent)}
+.brain .dot{fill:var(--acc);stroke:none}
+.logo{width:26px;height:26px;vertical-align:-6px;margin-right:6px}
+.logo path{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.logo .dot{fill:var(--acc);stroke:none}
+.node.root.sel rect{stroke-width:3.5}
+.node.root .sub{font-size:12px;font-weight:500;fill:var(--mut)}
+.node.topic rect{fill:color-mix(in srgb,var(--c) 20%,var(--s1));stroke-opacity:.9}
+.node.topic text{font-size:17px;font-weight:700}
+.node.group text{font-size:15px;font-weight:600}
+.node.item text{font-size:13.5px;font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
+.node.item.k text{font-family:inherit;font-weight:600}
+.node.onpath rect{stroke-opacity:1}
+.node.sel rect{fill:color-mix(in srgb,var(--c) 40%,var(--s1));stroke-opacity:1;stroke-width:3}
+.node.sel{filter:drop-shadow(0 0 9px var(--c))}
+.edge{fill:none;stroke-linecap:round}
+
+/* detail */
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--mut);font-size:14px;margin-bottom:12px}
+.crumb{cursor:pointer;padding:2px 8px;border-radius:7px;border:1px solid transparent}
+.crumb:hover{border-color:var(--line)}
+.crumb.cur{color:var(--txt);font-weight:700}
+h1{margin:0 0 4px;font-size:30px;line-height:1.15}
+.lead{color:var(--mut);margin:0 0 18px;font-size:17px}
+.card{
+  --c:var(--acc);border:1px solid color-mix(in srgb,var(--c) 55%,var(--line));border-radius:16px;
+  padding:18px 20px;margin:0 0 20px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 14%,var(--s1)),var(--s2));
+  box-shadow:0 8px 30px rgba(0,0,0,.35);
+}
+.card .big{font-size:30px;line-height:1.3;word-break:break-word}
+.card .big code{font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;font-size:24px;color:var(--hi)}
+.card .desc{font-size:19px;color:var(--d1);margin-top:10px}
+.copybtn{
+  margin-top:14px;background:var(--c);color:var(--on);border:0;border-radius:10px;padding:8px 16px;
+  font:inherit;font-weight:700;cursor:pointer;
+}
+.sect{margin:0 0 22px}
+.sect h2{
+  margin:0 0 8px;font-size:17px;display:flex;align-items:center;gap:10px;cursor:pointer;
+}
+.sect h2::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.sect h2 small{color:var(--mut);font-weight:400;font-size:13px}
+.row{
+  --c:var(--acc);display:grid;grid-template-columns:minmax(150px,42%) 1fr;gap:14px;align-items:center;
+  padding:8px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent;
+}
+.row:nth-child(odd){background:var(--stripe)}
+.row:hover{border-color:var(--line)}
+.row.sel{background:color-mix(in srgb,var(--c) 22%,var(--s0));border-color:var(--c)}
+.row .lbl{font-size:16px}
+.row .lbl code{font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;font-size:14.5px;color:var(--d2);word-break:break-word}
+.row .dsc{color:var(--d3);font-size:15px}
+kbd{
+  display:inline-block;min-width:26px;text-align:center;padding:2px 8px;margin:1px 0;
+  font:600 13.5px ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;color:var(--kt);
+  background:linear-gradient(var(--k1),var(--k2));border:1px solid var(--kb);border-bottom-width:3px;border-radius:7px;
+}
+.plus,.then{color:var(--mut);margin:0 3px;font-size:13px}
+.big kbd{font-size:20px;padding:4px 12px;border-radius:9px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:6px}
+.tile{
+  --c:var(--acc);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 13%,var(--s1)),var(--s2));transition:transform .15s,border-color .15s;
+}
+.tile:hover{transform:translateY(-2px);border-color:var(--c)}
+.tile b{font-size:18px;display:flex;gap:9px;align-items:center}
+.tile b i{font-style:normal;font-size:12px;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--on)}
+.tile p{margin:6px 0 0;color:var(--mut);font-size:14px}
+.tile em{font-style:normal;color:var(--mut);font-size:12.5px}
+.help{color:var(--mut);font-size:15.5px;margin:6px 0 18px;max-width:760px}
+
+/* search */
+#sov{position:fixed;inset:0;background:rgba(5,8,14,.7);backdrop-filter:blur(4px);z-index:20;display:flex;justify-content:center;padding-top:9vh}
+#sov .box{width:min(760px,92vw);max-height:78vh;display:flex;flex-direction:column;background:var(--s2);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#sin{background:var(--s5);color:var(--txt);border:0;border-bottom:1px solid var(--line);padding:16px 18px;font:inherit;font-size:19px;outline:none}
+#sres{overflow:auto;padding:8px}
+.res{display:grid;grid-template-columns:minmax(120px,40%) 1fr;gap:12px;padding:8px 10px;border-radius:9px;cursor:pointer;--c:var(--acc)}
+.res.on{background:color-mix(in srgb,var(--c) 24%,var(--s0))}
+.res code{font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--d2);word-break:break-word}
+.res small{display:block;color:var(--mut);font-size:12px}
+.none{color:var(--mut);padding:16px}
+#toast{
+  position:fixed;left:50%;bottom:54px;transform:translate(-50%,20px);opacity:0;
+  background:#e8eef9;color:var(--on);padding:9px 18px;border-radius:999px;font-weight:700;
+  transition:opacity .2s,transform .2s;z-index:30;pointer-events:none;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:760px){header{flex-wrap:wrap}.row{grid-template-columns:1fr}}
+
+.cgrp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;padding:4px 0;border-bottom:1px dashed var(--line)}
+.cgrp:last-child{border-bottom:0}
+.chip.main{font-weight:800}
+
+/* ===== Favoritter og relasjoner ===== */
+.favbtn{margin-top:14px;margin-left:6px;background:transparent;color:#fbbf24;border:1px solid #fbbf24;border-radius:10px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
+.favbtn:hover{background:rgba(251,191,36,.15)}
+.node.fav rect{stroke:#fbbf24;stroke-opacity:1}
+.fs{color:#fbbf24;margin-right:7px}
+.rl{color:var(--c);opacity:.8;margin-left:9px;font-size:13px}
+.row .tg{font-weight:700;font-size:13px}
+.sect.rel h2{font-size:16px}
+@media(max-width:820px){#lblFav,#lblTheme,#lblMenu,#lblSearch,#fmtTxt{display:none}}
+
+/* ===== Temaer: bytt med T. Legg til eget tema ved å kopiere en blokk ===== */
+body{font-family:var(--ff)}
+.btn,.seg,.chip,.card,.tile,.row,#sov .box{border-radius:var(--r)}
+.node rect{rx:var(--nr)}
+
+/* 1. Terminal: grønn fosfor, skarpe hjørner, skannelinjer */
+body[data-theme=terminal]{
+ --bg:#030a05;--panel:#06120a;--line:#14532d;--txt:#9dfbb4;--mut:#4ade80;--acc:#22ff6a;
+ --s0:#06150b;--s1:#04100a;--s2:#030c07;--s3:#04110a;--s4:#07200f;--s5:#020804;--hdr:rgba(3,10,5,.92);--hdr2:rgba(3,10,5,.98);
+ --glow:#052e16;--stripe:rgba(34,255,106,.04);--d1:#86efac;--d2:#bbf7d0;--d3:#4ade80;--hi:#d9ffe5;--on:#021008;
+ --kt:#bbf7d0;--k1:#052e16;--k2:#03200f;--kb:#15803d;
+ --ff:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,Menlo,monospace;--r:2px;--nr:2px}
+body[data-theme=terminal]::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+ background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+body[data-theme=terminal] .node text,body[data-theme=terminal] h1{text-shadow:0 0 6px rgba(34,255,106,.55)}
+body[data-theme=terminal] .node rect{stroke-opacity:.7}
+
+/* 2. Papir: lyst, varmt, blekk og serif-overskrifter */
+body[data-theme=paper]{
+ --bg:#f4efe4;--panel:#fbf8f1;--line:#d8cfba;--txt:#2b2620;--mut:#7a6f5d;--acc:#b4532a;
+ --s0:#efe8d8;--s1:#fbf8f1;--s2:#f6f1e5;--s3:#fbf8f1;--s4:#f0e6cf;--s5:#fffdf8;--hdr:rgba(244,239,228,.92);--hdr2:rgba(244,239,228,.99);
+ --glow:#fffaf0;--stripe:rgba(120,90,40,.05);--d1:#3a332a;--d2:#2b2620;--d3:#5c5345;--hi:#1c1814;--on:#fffdf8;
+ --kt:#2b2620;--k1:#fffdf8;--k2:#efe6d2;--kb:#c8bb9d;--r:6px;--nr:6px}
+body[data-theme=paper] h1,body[data-theme=paper] .brand,body[data-theme=paper] .node.topic text{font-family:Georgia,"Iowan Old Style","Times New Roman",serif}
+body[data-theme=paper] .card{box-shadow:0 6px 18px rgba(80,60,20,.12)}
+body[data-theme=paper] .node.sel{filter:drop-shadow(0 2px 5px rgba(80,60,20,.35))}
+body[data-theme=paper] .node rect{stroke-opacity:.8}
+body[data-theme=paper] #sov{background:rgba(60,45,20,.35)}
+body[data-theme=paper] #toast{background:#2b2620;color:#fbf8f1}
+
+/* 3. Neon: svart med magenta og cyan glød */
+body[data-theme=neon]{
+ --bg:#07030f;--panel:#0d0720;--line:#3b1d6e;--txt:#f5ecff;--mut:#b190e6;--acc:#ff2bd6;
+ --s0:#0f0724;--s1:#0c0620;--s2:#090418;--s3:#0e0724;--s4:#1a0838;--s5:#060212;--hdr:rgba(7,3,15,.88);--hdr2:rgba(7,3,15,.98);
+ --glow:#2a0a5e;--stripe:rgba(255,43,214,.04);--d1:#e5d4ff;--d2:#f3e8ff;--d3:#c4a8f5;--hi:#fff;--on:#14031f;
+ --kt:#ffe8fb;--k1:#3a0a5c;--k2:#240640;--kb:#ff2bd6;--r:14px;--nr:16px}
+body[data-theme=neon] .node rect{stroke-opacity:1;filter:drop-shadow(0 0 4px var(--c))}
+body[data-theme=neon] .node.sel{filter:drop-shadow(0 0 16px var(--c)) drop-shadow(0 0 4px var(--c))}
+body[data-theme=neon] .brand span{color:#22d3ee;text-shadow:0 0 10px #22d3ee}
+body[data-theme=neon] .card{box-shadow:0 0 28px color-mix(in srgb,var(--c) 35%,transparent)}
+body[data-theme=neon] .kbd,body[data-theme=neon] kbd{box-shadow:0 0 8px rgba(255,43,214,.4)}
+
+/* 4. Blueprint: tegning på blåkopi, tynne linjer, rutenett */
+body[data-theme=blueprint]{
+ --bg:#0b3d8f;--panel:#0d47a1;--line:#6ea8ff;--txt:#eaf3ff;--mut:#a9ccff;--acc:#ffffff;
+ --s0:#0d47a1;--s1:#0b3f93;--s2:#0a3883;--s3:#0b3f93;--s4:#1458b8;--s5:#093277;--hdr:rgba(9,50,119,.9);--hdr2:rgba(9,50,119,.98);
+ --glow:#1565c0;--stripe:rgba(255,255,255,.05);--d1:#dcebff;--d2:#ffffff;--d3:#bcd9ff;--hi:#fff;--on:#0b3d8f;
+ --kt:#fff;--k1:#1565c0;--k2:#0d47a1;--kb:#9cc4ff;
+ --ff:"Segoe UI",system-ui,sans-serif;--r:0px;--nr:0px}
+body[data-theme=blueprint]{background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px),radial-gradient(1300px 760px at 50% -12%,var(--glow),var(--bg) 70%);background-size:32px 32px,32px 32px,auto}
+body[data-theme=blueprint] .node rect{fill:#0b3f93;stroke:#fff;stroke-opacity:.85;stroke-width:1;stroke-dasharray:none}
+body[data-theme=blueprint] .node.topic rect{fill:#1458b8}
+body[data-theme=blueprint] .node.sel rect{fill:#fff;stroke-width:2}
+body[data-theme=blueprint] .node.sel text{fill:#0b3d8f}
+body[data-theme=blueprint] .node.sel{filter:none}
+body[data-theme=blueprint] .card,body[data-theme=blueprint] .tile,body[data-theme=blueprint] .row{border-color:rgba(255,255,255,.5)}
+body[data-theme=blueprint] .edge{stroke-dasharray:5 4}
+
+/* 5. Dempet: rolig og moderne, litt som en kodeeditor */
+body[data-theme=calm]{
+ --bg:#1e2128;--panel:#252932;--line:#363b47;--txt:#d7dae0;--mut:#8b93a3;--acc:#61afef;
+ --s0:#252932;--s1:#282c34;--s2:#21252b;--s3:#282c34;--s4:#2c313c;--s5:#1b1e24;--hdr:rgba(33,37,43,.92);--hdr2:rgba(33,37,43,.99);
+ --glow:#2a2f3a;--stripe:rgba(255,255,255,.02);--d1:#c8ccd4;--d2:#dfe3ea;--d3:#9aa2b1;--hi:#fff;--on:#1b1e24;
+ --kt:#dfe3ea;--k1:#343a46;--k2:#2b303a;--kb:#4b5263;--r:8px;--nr:8px}
+body[data-theme=calm] .node.sel{filter:none}
+body[data-theme=calm] .card{box-shadow:none}
+body[data-theme=calm] .node rect{stroke-opacity:.6}
+</style>
+</head>
+<body class="portrait">
+<header>
+  <div class="brand"><svg class="logo" viewBox="0 0 64 64"><path d="M32 12C28 8 20 8 16 13C10 14 7 20 9 25C5 28 5 35 10 38C9 44 14 50 20 50C23 55 30 55 32 51C34 55 41 55 44 50C50 50 55 44 54 38C59 35 59 28 55 25C57 20 54 14 48 13C44 8 36 8 32 12Z"/><path d="M32 12C30 22 34 30 32 38C31 44 33 48 32 51"/><path d="M16 24C21 24 24 28 24 33M48 24C43 24 40 28 40 33M14 38C19 38 22 41 22 45M50 38C45 38 42 41 42 45"/><circle cx="24" cy="33" r="1.8" class="dot"/><circle cx="40" cy="33" r="1.8" class="dot"/><circle cx="22" cy="45" r="1.8" class="dot"/><circle cx="42" cy="45" r="1.8" class="dot"/></svg>Cmd<span>Brain</span></div>
+  <div class="sp"></div>
+  <div class="tools">
+    <button class="btn" id="bFav" title="F">★ <span id="lblFav">Favoritter</span></button>
+    <button class="btn" id="bTheme" title="T">🎨 <span id="lblTheme">Tema</span></button>
+    <button class="btn" id="bMenu" title="M">☰ <span id="lblMenu">Meny</span></button>
+    <button class="btn" id="bSearch" title="/">🔍 <span id="lblSearch">Søk</span></button>
+    <div class="seg" id="langSeg"><button data-l="no">NO</button><button data-l="en">EN</button></div>
+    <button class="btn" id="bFmt"><span id="fmtIcon">▯</span> <span id="fmtTxt">Stående</span></button>
+  </div>
+  <nav id="chips"></nav>
+</header>
+<main>
+  <section id="mapwrap"><svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="cam"><g id="edges"></g><g id="nodes"></g></g></svg></section>
+  <section id="detail" tabindex="-1"></section>
+</main>
+<footer id="hints"></footer>
+<div id="sov" hidden><div class="box"><input id="sin" autocomplete="off" spellcheck="false"><div id="sres"></div></div></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   DATA – legg til egne kommandoer her.
+   Punkt: [visning, norsk beskrivelse, engelsk beskrivelse, (valgfri tekst som kopieres)]
+   Gruppe: G(norsk navn, engelsk navn, erTaster, [punkter])
+   ============================================================ */
+const G=(no,en,k,items)=>({n:{no:no,en:en},k:k,items:items});
+const TOPICS=[
+{id:'ubuntu',side:-1,color:'#ff6b3d',n:{no:'Ubuntu',en:'Ubuntu'},
+ d:{no:'Hurtigtaster i skrivebordet, terminalen og skallet, pluss nyttige serverkommandoer',en:'Desktop, terminal and shell shortcuts, plus handy server commands'},
+ groups:[
+ G('Vinduer og skrivebord','Windows & desktop',true,[
+  ['Super','Åpne oversikten (Activities). Skriv for å søke','Open the Activities overview. Type to search'],
+  ['Alt+Tab','Bytt mellom programmer','Switch between apps'],
+  ['Alt+F4','Lukk aktivt vindu','Close the active window'],
+  ['Super+Left','Flis vinduet til venstre halvdel','Tile window to the left half'],
+  ['Super+Right','Flis vinduet til høyre halvdel','Tile window to the right half'],
+  ['Super+Up','Maksimer vinduet','Maximize the window'],
+  ['Super+Down','Gjenopprett eller minimer vinduet','Restore or minimize the window'],
+  ['Super+D','Vis skrivebordet','Show the desktop'],
+  ['Super+L','Lås skjermen','Lock the screen'],
+  ['Alt+F2','Kjør en kommando raskt','Run a command quickly'],
+  ['Super+PgUp','Forrige arbeidsområde','Previous workspace'],
+  ['Super+PgDn','Neste arbeidsområde','Next workspace']]),
+ G('Skjermbilde','Screenshots',true,[
+  ['PrtSc','Åpne skjermbilde-verktøyet','Open the screenshot tool'],
+  ['Alt+PrtSc','Skjermbilde av aktivt vindu','Screenshot of the active window'],
+  ['Shift+PrtSc','Skjermbilde av valgt område','Screenshot of a selected area'],
+  ['Ctrl+Alt+Shift+R','Start eller stopp skjermopptak','Start or stop screen recording']]),
+ G('Terminal','Terminal',true,[
+  ['Ctrl+Alt+T','Åpne en ny terminal','Open a new terminal'],
+  ['Ctrl+Shift+T','Ny fane','New tab'],
+  ['Ctrl+Shift+N','Nytt terminalvindu','New terminal window'],
+  ['Ctrl+Shift+W','Lukk fanen','Close the tab'],
+  ['Ctrl+Shift+C','Kopier','Copy'],
+  ['Ctrl+Shift+V','Lim inn','Paste'],
+  ['Ctrl+Shift+F','Søk i terminalen','Find in the terminal'],
+  ['Alt+1','Gå til fane 1 (2, 3 … på samme måte)','Go to tab 1 (2, 3 … likewise)'],
+  ['Ctrl+Shift+Plus','Zoom inn','Zoom in'],
+  ['Ctrl+Minus','Zoom ut','Zoom out']]),
+ G('Skall (bash)','Shell (bash)',true,[
+  ['Tab','Fullfør filnavn og kommandoer','Autocomplete names and commands'],
+  ['Ctrl+C','Avbryt kommandoen som kjører','Interrupt the running command'],
+  ['Ctrl+D','Avslutt skallet (eller send slutt på input)','Exit the shell (or end input)'],
+  ['Ctrl+L','Tøm skjermen','Clear the screen'],
+  ['Ctrl+R','Søk bakover i kommandohistorikken','Search command history backwards'],
+  ['Ctrl+A','Hopp til starten av linjen','Jump to start of line'],
+  ['Ctrl+E','Hopp til slutten av linjen','Jump to end of line'],
+  ['Ctrl+U','Slett fra markøren til starten','Delete from cursor to start'],
+  ['Ctrl+K','Slett fra markøren til slutten','Delete from cursor to end'],
+  ['Ctrl+W','Slett ordet foran markøren','Delete the word before the cursor'],
+  ['Ctrl+Z','Send jobben til bakgrunnen (stoppet)','Suspend the job (background)'],
+  ['Alt+.','Sett inn siste argument fra forrige kommando','Insert last argument of previous command']]),
+ G('Server og drift','Server & ops',false,[
+  ['sudo apt update && sudo apt upgrade','Oppdater pakkelister og installerte pakker','Update package lists and installed packages'],
+  ['systemctl status apache2','Status for en tjeneste (bytt ut navnet)','Status of a service (swap the name)'],
+  ['sudo systemctl restart apache2','Start en tjeneste på nytt','Restart a service'],
+  ['journalctl -u apache2 -f','Følg loggen til en tjeneste live','Follow a service log live'],
+  ['sudo tail -f /var/log/syslog','Følg systemloggen live','Follow the system log live'],
+  ['df -h','Diskplass per partisjon','Disk space per partition'],
+  ['free -h','Minnebruk','Memory usage'],
+  ['top','Prosesser og belastning (htop er penere)','Processes and load (htop is nicer)'],
+  ['ss -tulpn','Åpne porter og hvem som lytter','Open ports and who is listening'],
+  ['ls -la','Filer med rettigheter, inkludert skjulte','Files with permissions, including hidden'],
+  ['sudo !!','Kjør forrige kommando på nytt med sudo','Re-run the previous command with sudo']]),
+ G('Tekst og søk','Text & search',false,[
+  ['grep -rn "tekst" .','Søk etter tekst i alle filer under mappen','Search for text in all files under the folder'],
+  ['grep -i -E "feil|error" fil','Søk uten store/små bokstaver, flere ord','Case-insensitive search, several words'],
+  ['find . -name "*.log" -mtime -1','Finn filer endret siste døgn','Find files changed in the last day'],
+  ['tail -f /var/log/syslog','Følg en logg live','Follow a log live'],
+  ['less +F fil','Følg en fil, Ctrl+C for å bla (q avslutter)','Follow a file, Ctrl+C to scroll (q quits)'],
+  ['sed -i "s/gammel/ny/g" fil','Bytt ut tekst i filen','Replace text in the file'],
+  ['awk \'{print $1}\' fil','Skriv ut første kolonne','Print the first column'],
+  ['sort fil | uniq -c | sort -nr','Tell og rangér like linjer','Count and rank identical lines'],
+  ['curl -s url | jq .','Hent JSON og vis pent','Fetch JSON and pretty-print it']]),
+ G('Rettigheter og disk','Permissions & disk',false,[
+  ['chmod 640 fil','Sett rettigheter (eier skriver, gruppe leser)','Set permissions (owner writes, group reads)'],
+  ['chmod +x skript.sh','Gjør filen kjørbar','Make the file executable'],
+  ['chown bruker:gruppe fil','Bytt eier og gruppe','Change owner and group'],
+  ['lsblk -f','Disker, partisjoner og filsystem','Disks, partitions and filesystems'],
+  ['du -sh * | sort -h','Hva tar plass i mappen','What takes space in the folder'],
+  ['id','Hvem er jeg og hvilke grupper','Who am I and which groups'],
+  ['crontab -e','Rediger planlagte oppgaver','Edit scheduled tasks'],
+  ['sudo systemctl list-timers','Se systemd-tidsskjemaer','See systemd timers']])
+ ]},
+
+{id:'windows',side:-1,color:'#4f8cff',n:{no:'Windows',en:'Windows'},
+ d:{no:'Hurtigtaster i Windows, Utforsker og Windows Terminal',en:'Shortcuts for Windows, File Explorer and Windows Terminal'},
+ groups:[
+ G('Vinduer og skrivebord','Windows & desktop',true,[
+  ['Win+D','Vis eller skjul skrivebordet','Show or hide the desktop'],
+  ['Win+Tab','Oppgavevisning (alle vinduer og skrivebord)','Task view (all windows and desktops)'],
+  ['Alt+Tab','Bytt mellom programmer','Switch between apps'],
+  ['Win+Left','Flis vinduet til venstre','Snap window to the left'],
+  ['Win+Right','Flis vinduet til høyre','Snap window to the right'],
+  ['Win+Up','Maksimer vinduet','Maximize the window'],
+  ['Win+Down','Gjenopprett eller minimer vinduet','Restore or minimize the window'],
+  ['Win+Shift+Left','Flytt vinduet til skjermen til venstre','Move window to the monitor on the left'],
+  ['Win+Ctrl+D','Nytt virtuelt skrivebord','New virtual desktop'],
+  ['Win+Ctrl+Left','Bytt til forrige virtuelle skrivebord','Switch to the previous virtual desktop'],
+  ['Win+Ctrl+F4','Lukk virtuelt skrivebord','Close the virtual desktop'],
+  ['Alt+F4','Lukk aktivt vindu','Close the active window']]),
+ G('Verktøy','Tools',true,[
+  ['Win+R','Kjør (skriv inn en kommando)','Run (type a command)'],
+  ['Win+X','Hurtigmeny for administrasjon','Power user menu'],
+  ['Ctrl+Shift+Esc','Oppgavebehandling direkte','Open Task Manager directly'],
+  ['Win+I','Innstillinger','Settings'],
+  ['Win+V','Utklippstavlehistorikk','Clipboard history'],
+  ['Win+.','Emoji og symboler','Emoji and symbols'],
+  ['Win+Shift+S','Skjermklipp (område)','Screen snip (area)'],
+  ['Win+PrtSc','Skjermbilde lagres som fil','Save a screenshot as a file'],
+  ['Win+S','Søk i Windows','Windows search'],
+  ['Win+L','Lås PC-en','Lock the PC'],
+  ['Ctrl+Alt+Del','Sikkerhetsskjerm (lås, bytt bruker, oppgavebehandling)','Security screen (lock, switch user, Task Manager)'],
+  ['Win+Ctrl+Shift+B','Våkn opp skjermdriveren hvis skjermen henger','Wake the graphics driver if the screen hangs']]),
+ G('Utforsker og tekst','Explorer & text',true,[
+  ['F2','Gi nytt navn','Rename'],
+  ['Alt+Enter','Egenskaper','Properties'],
+  ['Alt+Up','Opp ett mappenivå','Up one folder level'],
+  ['Alt+D','Marker adressefeltet','Focus the address bar'],
+  ['Ctrl+Shift+N','Ny mappe','New folder'],
+  ['Shift+Delete','Slett permanent (uten papirkurv)','Delete permanently (skip recycle bin)'],
+  ['F5','Oppdater visningen','Refresh the view'],
+  ['Ctrl+Z','Angre','Undo'],
+  ['Ctrl+Y','Gjør om','Redo']]),
+ G('Windows Terminal','Windows Terminal',true,[
+  ['Ctrl+Shift+T','Ny fane','New tab'],
+  ['Ctrl+Shift+D','Dupliser fanen','Duplicate the tab'],
+  ['Alt+Shift+Plus','Del ruten side om side','Split the pane side by side'],
+  ['Alt+Shift+Minus','Del ruten over og under','Split the pane top and bottom'],
+  ['Alt+Left','Flytt fokus til ruten til venstre (også Right, Up, Down)','Move focus to the left pane (also Right, Up, Down)'],
+  ['Ctrl+Shift+P','Kommandopalett','Command palette'],
+  ['Ctrl+Shift+W','Lukk rute eller fane','Close pane or tab']]),
+ G('Skjermopptak','Screen recording',true,[
+  ['Win+Alt+R','Start/stopp opptak av aktivt program (Game Bar)','Start/stop recording the active app (Game Bar)'],
+  ['Win+G','Åpne Game Bar-panelet','Open the Game Bar panel'],
+  ['Win+Shift+S','Skjermklipp. Velg videoikonet for å ta opp et område (Windows 11)','Snipping. Pick the video icon to record an area (Windows 11)'],
+  ['Win+Alt+PrtSc','Skjermbilde av aktivt spillvindu','Screenshot of the active game window'],
+  ['Win+Alt+G','Ta opp de siste sekundene (Game Bar, hvis slått på)','Record the last seconds (Game Bar, if enabled)']]),
+ G('Admin-konsoller (Win+R)','Admin consoles (Win+R)',false,[
+  ['eventvwr.msc','Loggvisning','Event Viewer'],
+  ['services.msc','Tjenester','Services'],
+  ['compmgmt.msc','Datamaskinbehandling','Computer Management'],
+  ['devmgmt.msc','Enhetsbehandling','Device Manager'],
+  ['diskmgmt.msc','Diskbehandling','Disk Management'],
+  ['taskschd.msc','Oppgaveplanlegger','Task Scheduler'],
+  ['lusrmgr.msc','Lokale brukere og grupper (ikke i Home)','Local users and groups (not in Home)'],
+  ['mstsc /v:server','Eksternt skrivebord (RDP) til en server','Remote Desktop (RDP) to a server'],
+  ['ms-settings:windowsupdate','Åpne Windows Update direkte','Open Windows Update directly'],
+  ['msinfo32','Systeminformasjon','System information']])
+ ]},
+
+{id:'macos',side:-1,color:'#c9d4e6',n:{no:'macOS',en:'macOS'},
+ d:{no:'Hurtigtaster og terminalkommandoer for Mac',en:'Shortcuts and terminal commands for Mac'},
+ groups:[
+ G('Vinduer og skrivebord','Windows & desktop',true,[
+  ['Cmd+Space','Spotlight: søk etter programmer og filer','Spotlight: search apps and files'],
+  ['Cmd+Tab','Bytt mellom programmer','Switch between apps'],
+  ['Cmd+`','Bytt mellom vinduer i samme program','Switch between windows of the same app'],
+  ['Cmd+Q','Avslutt programmet','Quit the app'],
+  ['Cmd+W','Lukk vinduet eller fanen','Close the window or tab'],
+  ['Cmd+M','Minimer vinduet','Minimize the window'],
+  ['Cmd+H','Skjul programmet','Hide the app'],
+  ['Ctrl+Up','Mission Control: oversikt over vinduer og skrivebord','Mission Control: overview of windows and desktops'],
+  ['Ctrl+Left','Bytt til forrige skrivebord (Right for neste)','Switch to the previous desktop (Right for next)'],
+  ['Ctrl+Cmd+F','Fullskjerm av og på','Toggle full screen'],
+  ['Cmd+Option+Esc','Tvangsavslutt et program som henger','Force quit an app that hangs'],
+  ['Ctrl+Cmd+Q','Lås skjermen','Lock the screen']]),
+ G('Skjermbilde','Screenshots',true,[
+  ['Cmd+Shift+3','Skjermbilde av hele skjermen','Screenshot of the whole screen'],
+  ['Cmd+Shift+4','Skjermbilde av valgt område','Screenshot of a selected area'],
+  ['Cmd+Shift+4 Space','Skjermbilde av ett vindu (trykk Space etter Cmd+Shift+4)','Screenshot of one window (press Space after Cmd+Shift+4)'],
+  ['Cmd+Shift+5','Verktøylinje for skjermbilde og skjermopptak','Toolbar for screenshots and screen recording'],
+  ['Cmd+Ctrl+Shift+4','Kopier valgt område til utklippstavlen','Copy a selected area to the clipboard']]),
+ G('Finder og tekst','Finder & text',true,[
+  ['Cmd+Shift+G','Gå til en mappe ved å skrive stien','Go to a folder by typing the path'],
+  ['Cmd+Shift+.','Vis eller skjul skjulte filer','Show or hide hidden files'],
+  ['Space','Hurtigvisning av valgt fil (Quick Look)','Quick Look at the selected file'],
+  ['Cmd+I','Vis info om filen','Get info about the file'],
+  ['Cmd+Up','Opp ett mappenivå','Up one folder level'],
+  ['Cmd+Delete','Flytt til papirkurv','Move to the Trash'],
+  ['Cmd+Option+V','Flytt (ikke kopier) filer du har kopiert','Move (not copy) files you copied'],
+  ['Cmd+Shift+N','Ny mappe','New folder'],
+  ['Cmd+K','Koble til server (SMB og lignende)','Connect to server (SMB and similar)'],
+  ['Cmd+Z','Angre','Undo'],
+  ['Cmd+Shift+Z','Gjør om','Redo'],
+  ['Cmd+,','Innstillinger i programmet du står i','Settings of the app you are in']]),
+ G('Terminal','Terminal',true,[
+  ['Cmd+T','Ny fane','New tab'],
+  ['Cmd+N','Nytt terminalvindu','New terminal window'],
+  ['Cmd+K','Tøm skjermen og historikken','Clear the screen and scrollback'],
+  ['Cmd+D','Del vinduet side om side','Split the window side by side'],
+  ['Cmd+Shift+]','Neste fane (Cmd+Shift+[ for forrige)','Next tab (Cmd+Shift+[ for previous)'],
+  ['Cmd+Plus','Zoom inn (Cmd+Minus zoomer ut)','Zoom in (Cmd+Minus zooms out)'],
+  ['Ctrl+R','Søk bakover i kommandohistorikken (zsh)','Search command history backwards (zsh)']]),
+ G('Kommandoer (zsh)','Commands (zsh)',false,[
+  ['open .','Åpne gjeldende mappe i Finder','Open the current folder in Finder'],
+  ['pbcopy < fil.txt','Kopier innholdet i en fil til utklippstavlen','Copy a file to the clipboard'],
+  ['pbpaste','Skriv ut utklippstavlen i terminalen','Print the clipboard in the terminal'],
+  ['caffeinate -d','Hold skjermen våken til du trykker Ctrl+C','Keep the display awake until you press Ctrl+C'],
+  ['sw_vers','Vis macOS-versjon','Show the macOS version'],
+  ['system_profiler SPHardwareDataType','Maskinvareinfo (modell, minne, serienummer)','Hardware info (model, memory, serial number)'],
+  ['softwareupdate -l','List tilgjengelige oppdateringer','List available updates'],
+  ['brew update && brew upgrade','Oppdater Homebrew og pakkene','Update Homebrew and its packages'],
+  ['brew install pakke','Installer en pakke med Homebrew','Install a package with Homebrew'],
+  ['diskutil list','List disker og partisjoner','List disks and partitions'],
+  ['lsof -i :443','Se hvilken prosess som bruker en port','See which process uses a port'],
+  ['ipconfig getifaddr en0','Vis IP-adressen på Wi-Fi (en0)','Show the Wi-Fi IP address (en0)'],
+  ['sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder','Tøm DNS-cachen','Flush the DNS cache'],
+  ['mdfind navn','Søk med Spotlight fra terminalen','Search with Spotlight from the terminal']])
+ ]},
+
+{id:'claude',side:1,color:'#f2c14e',n:{no:'Claude',en:'Claude'},
+ d:{no:'Claude Code i terminalen, økter, Remote Control, Ollama og appen',en:'Claude Code in the terminal, sessions, Remote Control, Ollama and the app'},
+ groups:[
+ G('Start og økter (CLI)','Start & sessions (CLI)',false,[
+  ['claude','Start Claude Code i mappen du står i','Start Claude Code in the current folder'],
+  ['claude -n navn','Start med en navngitt økt','Start with a named session'],
+  ['claude --continue','Fortsett siste økt i mappen (kort: -c)','Continue the latest session in this folder (short: -c)'],
+  ['claude --resume','Åpne øktvelgeren','Open the session picker'],
+  ['claude --resume navn','Gjenoppta en økt med navn','Resume a session by name'],
+  ['claude --continue --fork-session','Fortsett som en kopi (original beholdes)','Continue as a copy (original is kept)'],
+  ['claude --remote-control','Start med Remote Control på (kort: --rc)','Start with Remote Control on (short: --rc)'],
+  ['claude remote-control','Start Remote Control fra terminalen (kort: claude rc)','Start Remote Control from the terminal (short: claude rc)'],
+  ['claude -p "spørsmål"','Kjør én gang uten dialog og skriv ut svaret','Run once without a dialog and print the answer'],
+  ['claude --version','Vis versjonen (Remote Control krever 2.1.51 eller nyere)','Show the version (Remote Control needs 2.1.51 or newer)']]),
+ G('Slash-kommandoer','Slash commands',false,[
+  ['/resume','Bytt til en annen økt fra innsiden','Switch to another session from inside'],
+  ['/rename navn','Gi økten et navn så den er lett å finne','Name the session so it is easy to find'],
+  ['/branch navn','Lag en kopi av samtalen og fortsett i den','Copy the conversation and continue in the copy'],
+  ['/clear','Tøm konteksten (økten lagres, bruk /resume)','Clear the context (session is saved, use /resume)'],
+  ['/compact','Kort ned historikken til et sammendrag','Compress the history into a summary'],
+  ['/context','Vis hva som fyller kontekstvinduet','Show what fills the context window'],
+  ['/export','Lagre eller kopier samtalen som tekst','Save or copy the conversation as text'],
+  ['/remote-control','Slå på Remote Control i en pågående økt','Turn on Remote Control in a running session'],
+  ['/login','Logg inn på nytt','Log in again'],
+  ['/model','Bytt modell','Switch model'],
+  ['/init','Lag en CLAUDE.md for prosjektet','Create a CLAUDE.md for the project'],
+  ['/help','Vis hjelp og alle kommandoer','Show help and all commands']]),
+ G('Øktvelger (taster)','Session picker (keys)',true,[
+  ['Up','Bla opp (også k). Down bla ned (også j)','Move up (also k). Down moves down (also j)'],
+  ['Enter','Åpne den valgte økten','Open the selected session'],
+  ['Space','Forhåndsvis innholdet i økten','Preview the session content'],
+  ['/','Søk i øktene (eller bare begynn å skrive)','Search sessions (or just start typing)'],
+  ['Ctrl+R','Gi den valgte økten nytt navn','Rename the selected session'],
+  ['Ctrl+A','Vis økter fra alle prosjekter på maskinen','Show sessions from every project on this machine'],
+  ['Ctrl+W','Vis økter fra alle worktrees i repoet','Show sessions from all worktrees of the repo'],
+  ['Ctrl+B','Bare økter fra gjeldende git-gren','Only sessions from the current git branch'],
+  ['Esc','Lukk velgeren','Close the picker']]),
+ G('Lokale modeller (Ollama)','Local models (Ollama)',false,[
+  ['ollama pull qwen3-coder','Last ned en lokal kodemodell','Download a local coding model'],
+  ['ollama launch claude','Velg modell og start Claude Code mot Ollama','Pick a model and start Claude Code against Ollama'],
+  ['ollama launch claude --config','Sett opp uten å starte','Configure without launching'],
+  ['export ANTHROPIC_BASE_URL=http://localhost:11434','Manuelt oppsett: pek Claude Code mot Ollama','Manual setup: point Claude Code at Ollama'],
+  ['export ANTHROPIC_AUTH_TOKEN=ollama','Manuelt oppsett: plassholder for token','Manual setup: placeholder token']]),
+ G('Appen og nettet','App & web',false,[
+  ['claude.ai/code','Se og åpne økter i nettleseren','See and open sessions in the browser'],
+  ['Code-fanen i appen','Øktene dine, også Remote Control mot pc-en din','Your sessions, including Remote Control to your PC'],
+  ['Innstillinger → Koblinger','Koble til Microsoft 365 og Microsoft Learn','Connect Microsoft 365 and Microsoft Learn','Settings → Connectors'],
+  ['~/.claude/projects/','Her lagres øktene lokalt (slettes etter 30 dager)','Where sessions are stored locally (removed after 30 days)']])
+ ]},
+
+{id:'copilot',side:1,color:'#b794f6',n:{no:'Copilot',en:'Copilot'},
+ d:{no:'GitHub Copilot CLI og Microsoft 365 Copilot (prompter, admin, planlagte oppgaver)',en:'GitHub Copilot CLI and Microsoft 365 Copilot (prompts, admin, scheduled tasks)'},
+ groups:[
+ G('GitHub Copilot CLI','GitHub Copilot CLI',false,[
+  ['npm install -g @github/copilot','Installer (krever Node 22+ og et GitHub Copilot-abonnement)','Install (needs Node 22+ and a GitHub Copilot subscription)'],
+  ['winget install GitHub.Copilot','Installer på Windows','Install on Windows'],
+  ['brew install copilot-cli','Installer med Homebrew','Install with Homebrew'],
+  ['copilot','Start Copilot CLI i mappen','Start Copilot CLI in the folder'],
+  ['copilot --continue','Fortsett siste lukkede økt','Resume the most recently closed session'],
+  ['copilot --resume','Velg en tidligere økt','Pick an earlier session'],
+  ['& oppgave','Start med & for å sende oppgaven til skyagenten','Prefix with & to delegate the task to the cloud agent'],
+  ['/resume','Bytt mellom lokale og eksterne økter','Switch between local and remote sessions'],
+  ['/compact','Komprimer konteksten','Compress the context'],
+  ['/context','Vis forbruk av kontekst','Show context usage'],
+  ['/plugin install eier/repo','Installer en plugin fra et GitHub-repo','Install a plugin from a GitHub repo']]),
+ G('Microsoft 365 Copilot: prompt','Microsoft 365 Copilot: prompting',false,[
+  ['Mål','Hva Copilot skal gjøre: lag, oppsummer, finn','What Copilot should do: create, summarize, find'],
+  ['Kontekst','Hvorfor du trenger det og hvem det er til','Why you need it and who it is for'],
+  ['Kilde','Hvilke filer, e-post eller chatter den skal bruke','Which files, email or chats it should use'],
+  ['Forventning','Format, lengde og tone på svaret','Format, length and tone of the answer'],
+  ['Mal: firedelt prompt','Kopier malen og fyll ut','Copy the template and fill it in','Mål: …\nKontekst: …\nKilde: …\nForventning: …'],
+  ['Ukesrapport-prompt','Planlagt oppgave for fredag (Teams, e-post, kalender)','Scheduled task for Friday (Teams, email, calendar)','Lag en ukesrapport for meg for de siste 5 arbeidsdagene. Kilder: mine Teams-meldinger, e-post og kalender. Grupper etter tema. Skriv kort i punktliste, maks 15 punkter. Skill ut: ferdig, pågående og ting som venter på andre.']]),
+ G('Admin og oppgaver','Admin & tasks',false,[
+  ['admin.microsoft.com → Copilot','Microsoft 365 Admin agent (endringer må bekreftes)','Microsoft 365 Admin agent (changes need confirmation)'],
+  ['Copilot → Settings → User access','Slå Copilot i admin-sentre av eller på','Turn Copilot in admin centers on or off'],
+  ['Work IQ → Planlagte oppgaver','Gjentakende prompter (maks 10 aktive, 50 totalt)','Recurring prompts (max 10 active, 50 total)'],
+  ['Planner → Copilot-ikonet','Planner Agent: spør om oppgaver og status','Planner Agent: ask about tasks and status'],
+  ['Intune → Tenant administration → Copilot','Sjekk status for Copilot in Intune','Check the status of Copilot in Intune'],
+  ['m365.cloud.microsoft/copilot-prompts','Copilot Prompt Gallery','Copilot Prompt Gallery']])
+ ]},
+
+{id:'cmd',side:1,color:'#a3e635',n:{no:'CMD',en:'CMD'},
+ d:{no:'Kommandolinjen i Windows: filer, nettverk, system, reparasjon og Entra/Intune',en:'The Windows command line: files, network, system, repair and Entra/Intune'},
+ groups:[
+ G('Filer og mapper','Files & folders',false,[
+  ['dir /a','List filer, inkludert skjulte','List files, including hidden'],
+  ['cd /d D:\\mappe','Bytt mappe og stasjon samtidig','Change folder and drive at once'],
+  ['cls','Tøm skjermen','Clear the screen'],
+  ['tree /f','Vis mappestruktur med filer','Show folder tree with files'],
+  ['type fil.txt','Vis innholdet i en tekstfil','Show a text file'],
+  ['copy kilde mål','Kopier en fil','Copy a file'],
+  ['robocopy C:\\kilde D:\\mål /E','Robust kopiering av mapper med undermapper','Robust copy of folders with subfolders'],
+  ['move kilde mål','Flytt en fil','Move a file'],
+  ['ren gammel ny','Gi nytt navn','Rename'],
+  ['del fil.txt','Slett en fil','Delete a file'],
+  ['rmdir /s mappe','Slett mappe med innhold (spør først)','Delete a folder with contents (asks first)'],
+  ['where programnavn','Finn hvor et program ligger','Find where a program lives']]),
+ G('Nettverk','Network',false,[
+  ['ipconfig /all','Full IP-informasjon for alle adaptere','Full IP info for all adapters'],
+  ['ipconfig /flushdns','Tøm DNS-cachen','Flush the DNS cache'],
+  ['ipconfig /release && ipconfig /renew','Hent ny IP-adresse fra DHCP','Get a new IP address from DHCP'],
+  ['ping -t vert','Ping uten stopp (Ctrl+C avslutter)','Ping continuously (Ctrl+C stops)'],
+  ['tracert vert','Vis veien til en vert','Trace the route to a host'],
+  ['nslookup vert','Slå opp DNS','DNS lookup'],
+  ['netstat -ano','Tilkoblinger og prosess-ID','Connections and process IDs'],
+  ['netstat -ano | findstr :443','Finn hvem som bruker en port','Find who uses a port'],
+  ['arp -a','Vis ARP-tabellen','Show the ARP table'],
+  ['route print','Vis rutetabellen','Show the routing table']]),
+ G('System og prosesser','System & processes',false,[
+  ['systeminfo','Detaljer om maskin og Windows','Details about the machine and Windows'],
+  ['hostname','Maskinnavn','Machine name'],
+  ['whoami /groups','Gruppene du er medlem av','Groups you belong to'],
+  ['tasklist','Kjørende prosesser','Running processes'],
+  ['taskkill /PID 1234 /F','Avslutt en prosess med tvang','Force-kill a process'],
+  ['shutdown /r /t 0','Start på nytt nå','Restart now'],
+  ['shutdown /a','Avbryt en planlagt avslutning','Abort a scheduled shutdown'],
+  ['winver','Vis Windows-versjon i et vindu','Show Windows version in a window'],
+  ['ipconfig /all | clip','Send utskrift til utklippstavlen','Send the output to the clipboard']]),
+ G('Reparasjon','Repair',false,[
+  ['sfc /scannow','Sjekk og reparer systemfiler','Check and repair system files'],
+  ['DISM /Online /Cleanup-Image /RestoreHealth','Reparer Windows-avbildningen','Repair the Windows image'],
+  ['chkdsk C: /f','Sjekk disken (kan kreve omstart)','Check the disk (may require a restart)']]),
+ G('Entra og Intune','Entra & Intune',false,[
+  ['dsregcmd /status','Status for Entra-tilkobling, PRT og MDM','Entra join, PRT and MDM status'],
+  ['gpupdate /force','Tving oppdatering av gruppepolicy','Force a group policy refresh'],
+  ['gpresult /r','Vis policyer som gjelder','Show applied policies'],
+  ['whoami /upn','Vis brukerens UPN','Show the user principal name'],
+  ['klist','Vis Kerberos-billetter','Show Kerberos tickets'],
+  ['dsregcmd /status | clip','Kopier Entra-status til utklippstavlen','Copy Entra status to the clipboard']]),
+ G('Taster i CMD','Keys in CMD',true,[
+  ['F7','Liste over tidligere kommandoer','List of previous commands'],
+  ['F3','Gjenta forrige kommando','Repeat the previous command'],
+  ['Tab','Fullfør filnavn','Autocomplete file names'],
+  ['Esc','Tøm linjen du skriver','Clear the current line'],
+  ['Ctrl+C','Avbryt kommandoen','Cancel the command']])
+ ]},
+
+{id:'powershell',side:1,color:'#22d3ee',n:{no:'PowerShell',en:'PowerShell'},
+ d:{no:'PowerShell: grunnleggende, system, Microsoft 365 og Entra, fjernstyring',en:'PowerShell: basics, system, Microsoft 365 and Entra, remoting'},
+ groups:[
+ G('Grunnleggende','Basics',false,[
+  ['Get-Help kommando -Examples','Vis eksempler for en kommando','Show examples for a command'],
+  ['Get-Command *tekst*','Finn kommandoer som matcher','Find matching commands'],
+  ['Get-Member','Se egenskaper og metoder på et objekt (bruk etter |)','See properties and methods of an object (use after |)'],
+  ['$PSVersionTable','Vis PowerShell-versjon','Show the PowerShell version'],
+  ['Get-ChildItem -Recurse -Filter *.log','Finn filer i alle undermapper','Find files in all subfolders'],
+  ['Get-Content fil.log -Tail 50 -Wait','Følg slutten av en loggfil live','Follow the end of a log file live'],
+  ['Select-String -Path *.log -Pattern "feil"','Søk i filer','Search in files'],
+  ['Where-Object { $_.Status -eq "Running" }','Filtrer objekter','Filter objects'],
+  ['Sort-Object -Property Name','Sorter','Sort'],
+  ['Format-Table -AutoSize','Vis som tabell','Show as a table'],
+  ['Out-GridView','Åpne resultatet i en søkbar tabell','Open the result in a searchable grid'],
+  ['Export-Csv rapport.csv -NoTypeInformation -Encoding UTF8','Lagre til CSV','Save to CSV'],
+  ['Set-Clipboard','Send utdata til utklippstavlen (bruk etter |)','Send output to the clipboard (use after |)']]),
+ G('System og nettverk','System & network',false,[
+  ['Get-Process','Kjørende prosesser','Running processes'],
+  ['Stop-Process -Name navn -Force','Avslutt prosess med tvang','Force-stop a process'],
+  ['Get-Service','Alle tjenester og status','All services and status'],
+  ['Restart-Service -Name navn','Start en tjeneste på nytt','Restart a service'],
+  ['Get-WinEvent -LogName System -MaxEvents 20','Siste hendelser i systemloggen','Latest events in the System log'],
+  ['Test-NetConnection vert -Port 443','Test om en port svarer','Test whether a port answers'],
+  ['Resolve-DnsName vert','Slå opp DNS','DNS lookup'],
+  ['Get-NetIPConfiguration','IP-oppsett for adaptere','IP configuration for adapters'],
+  ['Get-ComputerInfo','Detaljert maskininfo','Detailed machine info'],
+  ['Get-HotFix','Installerte oppdateringer','Installed updates'],
+  ['Get-Volume','Disker og ledig plass','Disks and free space']]),
+ G('Microsoft 365 og Entra','Microsoft 365 & Entra',false,[
+  ['Install-Module Microsoft.Graph -Scope CurrentUser','Installer Microsoft Graph-modulen','Install the Microsoft Graph module'],
+  ['Connect-MgGraph -Scopes "User.Read.All"','Koble til Graph med lesetilgang til brukere','Connect to Graph with read access to users'],
+  ['Get-MgUser -All','List alle brukere','List all users'],
+  ['Get-MgSubscribedSku','Lisenser og antall i bruk','Licenses and how many are used'],
+  ['Connect-MgGraph -Scopes "DeviceManagementManagedDevices.Read.All"','Graph med lesetilgang til Intune-enheter','Graph with read access to Intune devices'],
+  ['Get-MgDeviceManagementManagedDevice -All','List Intune-administrerte enheter','List Intune-managed devices'],
+  ['Disconnect-MgGraph','Koble fra Graph','Disconnect from Graph'],
+  ['Connect-ExchangeOnline','Koble til Exchange Online','Connect to Exchange Online'],
+  ['Get-Mailbox -ResultSize 10','Vis ti postbokser','Show ten mailboxes'],
+  ['Connect-SPOService -Url https://TENANT-admin.sharepoint.com','Koble til SharePoint Online-admin (bytt TENANT)','Connect to SharePoint Online admin (replace TENANT)'],
+  ['Get-SPOSite -Limit 20','List SharePoint-områder','List SharePoint sites']]),
+ G('Taster i PowerShell','Keys in PowerShell',true,[
+  ['Tab','Fullfør kommandoer og parametere','Autocomplete commands and parameters'],
+  ['Ctrl+Space','Vis meny med alle valg','Show a menu with all options'],
+  ['Ctrl+R','Søk bakover i historikken','Search history backwards'],
+  ['Ctrl+L','Tøm skjermen','Clear the screen'],
+  ['Ctrl+C','Avbryt kommandoen','Cancel the command']]),
+ G('Fjernstyring','Remoting',false,[
+  ['Enter-PSSession -ComputerName vert','Åpne en interaktiv økt på en annen maskin','Open an interactive session on another machine'],
+  ['Invoke-Command -ComputerName vert -ScriptBlock { hostname }','Kjør en kommando på en annen maskin','Run a command on another machine'],
+  ['Exit-PSSession','Forlat fjernøkten','Leave the remote session']])
+ ]},
+
+{id:'tmux',side:1,color:'#f472b6',n:{no:'tmux',en:'tmux'},
+ d:{no:'Hold terminaløkter i live på serveren og koble til igjen fra hvor som helst',en:'Keep terminal sessions alive on the server and reattach from anywhere'},
+ groups:[
+ G('Økter','Sessions',false,[
+  ['ssh bruker@server','Koble til serveren','Connect to the server'],
+  ['tmux new -s navn','Ny økt med navn','New named session'],
+  ['tmux new -As navn','Koble til økten hvis den finnes, ellers lag den','Attach if the session exists, otherwise create it'],
+  ['tmux ls','List økter','List sessions'],
+  ['tmux attach -t navn','Koble til en økt','Attach to a session'],
+  ['tmux kill-session -t navn','Avslutt en økt','Kill a session']]),
+ G('Taster (prefiks Ctrl+b)','Keys (prefix Ctrl+b)',true,[
+  ['Ctrl+b d','Koble fra, økten kjører videre','Detach, the session keeps running'],
+  ['Ctrl+b c','Nytt vindu','New window'],
+  ['Ctrl+b n','Neste vindu','Next window'],
+  ['Ctrl+b p','Forrige vindu','Previous window'],
+  ['Ctrl+b w','Velg vindu fra liste','Choose a window from a list'],
+  ['Ctrl+b s','Velg økt fra liste','Choose a session from a list'],
+  ['Ctrl+b ,','Gi vinduet nytt navn','Rename the window'],
+  ['Ctrl+b $','Gi økten nytt navn','Rename the session'],
+  ['Ctrl+b %','Del ruten side om side','Split the pane side by side'],
+  ['Ctrl+b "','Del ruten over og under','Split the pane top and bottom'],
+  ['Ctrl+b Left','Flytt til ruten til venstre (også Right, Up, Down)','Move to the pane on the left (also Right, Up, Down)'],
+  ['Ctrl+b z','Zoom ruten fullskjerm (samme tast tilbake)','Zoom the pane fullscreen (same key to return)'],
+  ['Ctrl+b x','Lukk ruten (spør først)','Close the pane (asks first)'],
+  ['Ctrl+b [','Bla i historikken (q avslutter)','Scroll the history (q exits)']]),
+ G('Claude Code i tmux','Claude Code in tmux',false,[
+  ['tmux new -s prosjekt','1. Lag en økt per prosjekt','1. Create one session per project'],
+  ['cd ~/prosjekt','2. Gå til prosjektmappen','2. Go to the project folder'],
+  ['claude --remote-control','3. Start Claude med Remote Control','3. Start Claude with Remote Control'],
+  ['Ctrl+b d','4. Koble fra, alt kjører videre','4. Detach, everything keeps running'],
+  ['tmux attach -t prosjekt','5. Koble til igjen senere','5. Reattach later'],
+  ['claude --continue','6. Hvis serveren har startet på nytt: fortsett samtalen','6. If the server restarted: continue the conversation']])
+ ]},
+{id:'git',side:-1,color:'#fb7185',n:{no:'Git',en:'Git'},
+ d:{no:'Versjonskontroll: daglig flyt, grener, angre og rydding',en:'Version control: daily flow, branches, undo and cleanup'},
+ groups:[
+ G('Daglig flyt','Daily flow',false,[
+  ['git status -sb','Kort status med gren','Short status with branch'],
+  ['git add -p','Velg biter å legge til én og én','Pick hunks to stage one by one'],
+  ['git commit -m "melding"','Lagre endringene som en commit','Save the staged changes as a commit'],
+  ['git push','Send commits til serveren','Send commits to the remote'],
+  ['git pull --rebase','Hent og legg dine commits oppå','Fetch and replay your commits on top'],
+  ['git log --oneline --graph --all','Historikk som tre, én linje per commit','History as a tree, one line per commit'],
+  ['git diff --staged','Se det som er klart til commit','See what is staged for commit']]),
+ G('Grener','Branches',false,[
+  ['git switch -c ny-gren','Lag og bytt til ny gren','Create and switch to a new branch'],
+  ['git switch -','Hopp tilbake til forrige gren','Jump back to the previous branch'],
+  ['git branch -vv','Grener med sporing og siste commit','Branches with tracking and last commit'],
+  ['git merge gren','Slå en gren inn i den du står på','Merge a branch into the current one'],
+  ['git branch -d gren','Slett en ferdig gren','Delete a finished branch'],
+  ['git stash push -m "tekst"','Legg uferdig arbeid til side','Put unfinished work aside'],
+  ['git stash pop','Hent tilbake det du la til side','Bring back what you stashed']]),
+ G('Angre','Undo',false,[
+  ['git restore fil','Kast endringer i en fil','Discard changes in a file'],
+  ['git restore --staged fil','Ta filen ut av staging','Unstage a file'],
+  ['git commit --amend','Endre siste commit (kun før push)','Change the last commit (only before push)'],
+  ['git reset --soft HEAD~1','Angre siste commit, behold endringene','Undo the last commit, keep the changes'],
+  ['git revert HEAD','Ny commit som reverserer siste (trygt etter push)','New commit that reverses the last (safe after push)'],
+  ['git reflog','Finn «tapte» commits og redd dem','Find "lost" commits and rescue them']]),
+ G('Oppsett og remote','Setup & remotes',false,[
+  ['git clone url','Hent et repo','Clone a repo'],
+  ['git remote -v','Vis remotes','Show remotes'],
+  ['git fetch --prune','Hent og fjern slettede remote-grener','Fetch and drop deleted remote branches'],
+  ['git config --global user.name "Navn"','Sett navnet ditt','Set your name'],
+  ['git config --global pull.rebase true','Alltid rebase ved pull','Always rebase on pull']])
+ ]},
+
+{id:'docker',side:-1,color:'#38bdf8',n:{no:'Docker',en:'Docker'},
+ d:{no:'Containere, bilder, Compose og opprydding',en:'Containers, images, Compose and cleanup'},
+ groups:[
+ G('Containere','Containers',false,[
+  ['docker ps -a','List alle containere','List all containers'],
+  ['docker run -d --name navn -p 8080:80 image','Start en container i bakgrunnen','Start a container in the background'],
+  ['docker logs -f --tail 100 navn','Følg loggen live','Follow the log live'],
+  ['docker exec -it navn bash','Åpne et skall inni containeren','Open a shell inside the container'],
+  ['docker stop navn','Stopp en container','Stop a container'],
+  ['docker rm -f navn','Slett en container (tvunget)','Delete a container (forced)'],
+  ['docker stats','Live CPU og minne','Live CPU and memory']]),
+ G('Compose','Compose',false,[
+  ['docker compose up -d','Start alt i bakgrunnen','Start everything in the background'],
+  ['docker compose down','Stopp og fjern containere og nett','Stop and remove containers and networks'],
+  ['docker compose logs -f tjeneste','Følg loggen til én tjeneste','Follow one service log'],
+  ['docker compose pull && docker compose up -d','Oppdater bilder og start på nytt','Update images and restart'],
+  ['docker compose ps','Status for tjenestene','Service status'],
+  ['docker compose config','Valider og vis ferdig oppsett','Validate and show the resolved config']]),
+ G('Bilder og opprydding','Images & cleanup',false,[
+  ['docker images','List bilder','List images'],
+  ['docker build -t navn .','Bygg et bilde fra Dockerfile','Build an image from a Dockerfile'],
+  ['docker image prune -a','Fjern ubrukte bilder','Remove unused images'],
+  ['docker system df','Se hva som tar plass','See what uses space'],
+  ['docker system prune','Fjern stoppede containere og ubrukt rask','Remove stopped containers and unused leftovers'],
+  ['docker volume ls','List volumer','List volumes']])
+ ]},
+
+{id:'vim',side:-1,color:'#4ade80',n:{no:'vim / nano',en:'vim / nano'},
+ d:{no:'Rediger filer i terminalen. Vim for kraft, nano når du bare vil ut igjen',en:'Edit files in the terminal. Vim for power, nano when you just want out'},
+ groups:[
+ G('vim: moduser','vim: modes',true,[
+  ['i','Innsettingsmodus: skriv tekst','Insert mode: type text'],
+  ['Esc','Tilbake til normalmodus','Back to normal mode'],
+  ['v','Visuell modus: marker tegn','Visual mode: select characters'],
+  ['V','Visuell linjemodus: marker linjer','Visual line mode: select lines'],
+  [':w','Lagre','Save'],
+  [':q','Avslutt','Quit'],
+  [':wq','Lagre og avslutt','Save and quit'],
+  [':q!','Avslutt uten å lagre','Quit without saving']]),
+ G('vim: flytte og endre','vim: move & edit',true,[
+  ['gg','Gå til toppen av filen','Go to the top of the file'],
+  ['G','Gå til bunnen av filen','Go to the bottom of the file'],
+  ['0','Gå til starten av linjen','Go to the start of the line'],
+  ['$','Gå til slutten av linjen','Go to the end of the line'],
+  ['w','Neste ord','Next word'],
+  ['dd','Slett linjen (klipp ut)','Delete the line (cut)'],
+  ['yy','Kopier linjen','Copy the line'],
+  ['p','Lim inn','Paste'],
+  ['u','Angre','Undo'],
+  ['Ctrl+r','Gjør om','Redo'],
+  ['/ord','Søk (n for neste)','Search (n for next)'],
+  [':%s/gammel/ny/g','Bytt ut i hele filen','Replace in the whole file']]),
+ G('nano','nano',true,[
+  ['Ctrl+O','Lagre (Enter for å bekrefte)','Save (Enter to confirm)'],
+  ['Ctrl+X','Avslutt','Exit'],
+  ['Ctrl+W','Søk','Search'],
+  ['Ctrl+K','Klipp ut linjen','Cut the line'],
+  ['Ctrl+U','Lim inn','Paste'],
+  ['Ctrl+_','Gå til linjenummer','Go to line number'],
+  ['Alt+U','Angre','Undo']])
+ ]},
+
+{id:'vscode',side:-1,color:'#60a5fa',n:{no:'VS Code',en:'VS Code'},
+ d:{no:'Hurtigtaster (Windows/Linux, bruk Cmd i stedet for Ctrl på Mac) og kommandolinje',en:'Shortcuts (Windows/Linux, use Cmd instead of Ctrl on Mac) and command line'},
+ groups:[
+ G('Alt starter her','Start here',true,[
+  ['Ctrl+Shift+P','Kommandopaletten: søk etter alt','Command palette: search for anything'],
+  ['Ctrl+P','Åpne fil raskt','Quick open a file'],
+  ['Ctrl+,','Innstillinger','Settings'],
+  ['Ctrl+B','Vis/skjul sidefeltet','Toggle the sidebar'],
+  ['Ctrl+`','Vis/skjul terminalen','Toggle the terminal'],
+  ['Ctrl+Shift+E','Filutforsker','Explorer'],
+  ['Ctrl+Shift+F','Søk i alle filer','Search across files'],
+  ['Ctrl+Shift+G','Kildekontroll (git)','Source control (git)']]),
+ G('Redigering','Editing',true,[
+  ['Alt+Up','Flytt linjen opp (Alt+Down ned)','Move the line up (Alt+Down for down)'],
+  ['Shift+Alt+Down','Dupliser linjen','Duplicate the line'],
+  ['Ctrl+Shift+K','Slett linjen','Delete the line'],
+  ['Ctrl+D','Velg neste forekomst av ordet','Select the next occurrence of the word'],
+  ['Ctrl+Alt+Down','Legg til markør på linjen under','Add a cursor on the line below'],
+  ['Ctrl+/','Kommenter linje av/på','Toggle line comment'],
+  ['F2','Gi symbolet nytt navn overalt','Rename a symbol everywhere'],
+  ['F12','Gå til definisjon','Go to definition'],
+  ['Ctrl+G','Gå til linjenummer','Go to line'],
+  ['Ctrl+Z','Angre','Undo']]),
+ G('Vinduer og faner','Windows & tabs',true,[
+  ['Ctrl+\\','Del editoren i to','Split the editor'],
+  ['Ctrl+Tab','Bytt mellom åpne filer','Switch between open files'],
+  ['Ctrl+W','Lukk fanen','Close the tab'],
+  ['Ctrl+K Z','Zen-modus','Zen mode']]),
+ G('Kommandolinje','Command line',false,[
+  ['code .','Åpne mappen i VS Code','Open the folder in VS Code'],
+  ['code -r fil','Åpne filen i det eksisterende vinduet','Open the file in the existing window'],
+  ['code --install-extension id','Installer en utvidelse','Install an extension'],
+  ['code --list-extensions','List installerte utvidelser','List installed extensions']])
+ ]},
+
+{id:'intune',side:1,color:'#f97316',n:{no:'Intune / Autopilot',en:'Intune / Autopilot'},
+ d:{no:'Feilsøking av Autopilot og Intune-enheter. Kommandoene er hentet fra Microsoft Learn',en:'Troubleshooting Autopilot and Intune devices. Commands are taken from Microsoft Learn'},
+ groups:[
+ G('I OOBE','During OOBE',true,[
+  ['Shift+F10','Åpne ledetekst under OOBE','Open a command prompt during OOBE'],
+  ['Windows ×5','Autopilot-menyen (Device preparation): eksporter enhetsinfo til USB','Autopilot menu (device preparation): export device info to USB'],
+  ['Ctrl+Shift+D','Autopilot-diagnoseside (Windows 11, må slås på i ESP-profilen)','Autopilot diagnostics page (Windows 11, must be enabled in the ESP profile)'],
+  ['shutdown.exe /r /t 0','Start på nytt nå for å hente ny Autopilot-profil','Restart now to fetch a new Autopilot profile']]),
+ G('Logger og diagnose','Logs & diagnostics',false,[
+  ['mdmdiagnosticstool.exe -area Autopilot -cab C:\\Diagnostics\\Autopilot.cab','Samle Autopilot-logger (brukerdrevet)','Collect Autopilot logs (user-driven)'],
+  ['mdmdiagnosticstool.exe -area "Autopilot;TPM" -cab C:\\autopilot.cab','Samle logger inkl. TPM (self-deploying, fysiske enheter)','Collect logs incl. TPM (self-deploying, physical devices)'],
+  ['mdmdiagnosticstool.exe -area "DeviceEnrollment;DeviceProvisioning;Autopilot" -zip C:\\Users\\Public\\Documents\\MDMDiagReport.zip','Full MDM-rapport som zip','Full MDM report as a zip'],
+  ['Install-Script -Name Get-AutopilotDiagnostics -Force','Installer analyseverktøyet','Install the analysis script'],
+  ['Get-AutopilotDiagnostics -CABFile C:\\Diagnostics\\Autopilot.cab','Les cab-filen på en lesbar måte','Read the cab file in a readable way'],
+  ['dsregcmd /status','Sjekk Entra-join og PRT','Check Entra join and PRT'],
+  ['C:\\Users\\Public\\Documents\\MDMDiagnostics','Her havner eksporterte MDM-rapporter','Where exported MDM reports end up']]),
+ G('Maskinvare-hash','Hardware hash',false,[
+  ['Install-Script -Name Get-WindowsAutopilotInfo','Installer skriptet','Install the script'],
+  ['Get-WindowsAutopilotInfo -Online','Registrer enheten direkte i Intune','Register the device directly in Intune'],
+  ['Get-WindowsAutopilotInfo -OutputFile C:\\HWID\\AutopilotHWID.csv','Lagre hash lokalt som CSV','Save the hash locally as CSV']]),
+ G('Hvor ser jeg etter feil','Where to look',false,[
+  ['Event Viewer: Microsoft > Windows > ModernDeployment-Diagnostics-Provider > Autopilot','Autopilot-hendelser','Autopilot events'],
+  ['C:\\ProgramData\\Microsoft\\IntuneManagementExtension\\Logs','Logger for Intune Management Extension (apper og skript)','Intune Management Extension logs (apps and scripts)'],
+  ['Innstillinger > Kontoer > Få tilgang til jobb eller skole > Info','Synkroniser og lag rapport på enheten','Sync and create a report on the device'],
+  ['Intune: Enheter > Alle enheter > velg > Samle inn diagnostikk','Hent logger eksternt','Collect logs remotely']])
+ ]},
+
+{id:'ssh',side:1,color:'#2dd4bf',n:{no:'SSH / nett / ufw',en:'SSH / network / ufw'},
+ d:{no:'Fjerntilgang, filoverføring, brannmur og nettverksfeilsøking på Linux',en:'Remote access, file transfer, firewall and network troubleshooting on Linux'},
+ groups:[
+ G('SSH','SSH',false,[
+  ['ssh bruker@vert','Koble til en server','Connect to a server'],
+  ['ssh-keygen -t ed25519','Lag nøkkelpar','Create a key pair'],
+  ['ssh-copy-id bruker@vert','Legg nøkkelen din på serveren','Put your key on the server'],
+  ['ssh -L 8080:localhost:80 bruker@vert','Tunnel en port til deg lokalt','Tunnel a port to your machine'],
+  ['ssh -J jump bruker@vert','Hopp via en annen server','Jump through another server'],
+  ['scp fil bruker@vert:/sti/','Kopier en fil til serveren','Copy a file to the server']]),
+ G('rsync','rsync',false,[
+  ['rsync -avz --progress kilde/ bruker@vert:/mål/','Synkroniser mappe til server','Sync a folder to a server'],
+  ['rsync -avz --dry-run kilde/ mål/','Test uten å endre noe','Test without changing anything'],
+  ['rsync -avz --delete kilde/ mål/','Speil: slett det som ikke finnes i kilden','Mirror: delete what is not in the source']]),
+ G('ufw brannmur','ufw firewall',false,[
+  ['sudo ufw status verbose','Se regler og status','See rules and status'],
+  ['sudo ufw allow 22/tcp','Åpne en port','Open a port'],
+  ['sudo ufw allow from 10.0.0.0/24 to any port 22','Åpne kun fra et nett','Open only from a network'],
+  ['sudo ufw delete allow 22/tcp','Fjern en regel','Remove a rule'],
+  ['sudo ufw enable','Slå på brannmuren (sjekk at SSH er tillatt først)','Turn the firewall on (allow SSH first)']]),
+ G('Nett og tjenester','Network & services',false,[
+  ['ss -tulpn','Hvilke porter lytter, og hvem eier dem','Which ports listen, and who owns them'],
+  ['ip -br a','Kort oversikt over adresser','Short overview of addresses'],
+  ['ping -c 4 vert','Svarer maskinen?','Does the host answer?'],
+  ['dig +short vert','Slå opp DNS','Look up DNS'],
+  ['curl -I https://vert','Se HTTP-hodene','See the HTTP headers'],
+  ['systemctl status tjeneste','Status for en tjeneste','Status of a service'],
+  ['journalctl -u tjeneste -f','Følg loggen til en tjeneste','Follow a service log']])
+ ]},
+
+{id:'cargo',side:1,color:'#fbbf24',n:{no:'cargo (Rust)',en:'cargo (Rust)'},
+ d:{no:'Bygg, kjør og test Rust-prosjekter',en:'Build, run and test Rust projects'},
+ groups:[
+ G('Prosjekt','Project',false,[
+  ['cargo new navn','Nytt prosjekt','New project'],
+  ['cargo add krate','Legg til en avhengighet','Add a dependency'],
+  ['cargo update','Oppdater avhengigheter','Update dependencies'],
+  ['cargo tree','Vis avhengighetstreet','Show the dependency tree']]),
+ G('Bygg og kjør','Build & run',false,[
+  ['cargo check','Raskeste feilsjekk uten å bygge ferdig','Fastest error check without a full build'],
+  ['cargo run','Bygg og kjør','Build and run'],
+  ['cargo build --release','Optimalisert bygg','Optimized build'],
+  ['cargo run -- argumenter','Send argumenter til programmet ditt','Pass arguments to your program']]),
+ G('Kvalitet','Quality',false,[
+  ['cargo test','Kjør tester','Run tests'],
+  ['cargo fmt','Formater koden','Format the code'],
+  ['cargo clippy','Lint: forslag til bedre kode','Lint: suggestions for better code'],
+  ['cargo doc --open','Bygg og åpne dokumentasjonen','Build and open the docs']])
+ ]},
+
+{id:'browser',side:1,color:'#e879f9',n:{no:'Nettleser',en:'Browser'},
+ d:{no:'Hurtigtaster i Edge og Chrome, pluss nyttige edge://-sider for admin',en:'Edge and Chrome shortcuts, plus useful edge:// pages for admins'},
+ groups:[
+ G('Faner og adresse','Tabs & address',true,[
+  ['Ctrl+T','Ny fane','New tab'],
+  ['Ctrl+Shift+T','Åpne sist lukkede fane igjen','Reopen the last closed tab'],
+  ['Ctrl+W','Lukk fanen','Close the tab'],
+  ['Ctrl+L','Marker adressefeltet','Focus the address bar'],
+  ['Ctrl+Tab','Neste fane','Next tab'],
+  ['Ctrl+1','Hopp til fane 1 (Ctrl+9 er siste)','Jump to tab 1 (Ctrl+9 is the last)'],
+  ['Alt+Left','Tilbake','Back'],
+  ['Ctrl+D','Lag bokmerke','Bookmark the page']]),
+ G('Verktøy og feilsøking','Tools & debugging',true,[
+  ['F12','Utviklerverktøy','Developer tools'],
+  ['Ctrl+Shift+R','Last siden på nytt uten cache','Hard reload without cache'],
+  ['Ctrl+Shift+Delete','Slett nettleserdata','Clear browsing data'],
+  ['Ctrl+Shift+N','Privat vindu (InPrivate/inkognito)','Private window (InPrivate/incognito)'],
+  ['Ctrl+F','Søk på siden','Find on page'],
+  ['Ctrl++','Zoom inn (Ctrl+- ut, Ctrl+0 tilbake)','Zoom in (Ctrl+- out, Ctrl+0 reset)']]),
+ G('Interne sider (admin)','Internal pages (admin)',false,[
+  ['edge://policy','Se policyer som er satt på nettleseren','See policies applied to the browser'],
+  ['edge://version','Versjon og profilsti','Version and profile path'],
+  ['edge://net-internals/#dns','DNS-cache og oppslag','DNS cache and lookups'],
+  ['edge://settings/profiles','Profiler og pålogging','Profiles and sign-in']])
+ ]},
+{id:'k8s',side:-1,color:'#818cf8',n:{no:'k3s / Kubernetes',en:'k3s / Kubernetes'},
+ d:{no:'kubectl i hverdagen, feilsøking og k3s-spesifikke kommandoer',en:'Everyday kubectl, troubleshooting and k3s-specific commands'},
+ groups:[
+ G('Se hva som skjer','See what is going on',false,[
+  ['kubectl get nodes -o wide','Noder og status','Nodes and status'],
+  ['kubectl get pods -A','Alle pods i alle navnerom','All pods in all namespaces'],
+  ['kubectl get all -n navnerom','Det meste i ett navnerom','Most things in one namespace'],
+  ['kubectl get events --sort-by=.lastTimestamp','Siste hendelser, nyttig ved feil','Latest events, useful when something fails'],
+  ['kubectl top pods','CPU og minne per pod (krever metrics-server)','CPU and memory per pod (needs metrics-server)'],
+  ['kubectl config get-contexts','Hvilke klynger du er koblet til','Which clusters you are connected to']]),
+ G('Feilsøking','Troubleshooting',false,[
+  ['kubectl describe pod navn','Detaljer og hendelser for en pod','Details and events for a pod'],
+  ['kubectl logs -f navn','Følg loggen','Follow the log'],
+  ['kubectl logs navn --previous','Loggen fra containeren som krasjet','Log from the crashed container'],
+  ['kubectl exec -it navn -- sh','Skall inni poden','Shell inside the pod'],
+  ['kubectl port-forward svc/navn 8080:80','Nå en tjeneste lokalt uten å åpne den','Reach a service locally without exposing it'],
+  ['kubectl rollout undo deployment/navn','Rull tilbake siste utrulling','Roll back the last rollout']]),
+ G('Endre og rull ut','Change & deploy',false,[
+  ['kubectl apply -f fil.yaml','Opprett eller oppdater fra YAML','Create or update from YAML'],
+  ['kubectl diff -f fil.yaml','Se hva apply ville endret','See what apply would change'],
+  ['kubectl scale deployment/navn --replicas=3','Endre antall kopier','Change the number of replicas'],
+  ['kubectl rollout restart deployment/navn','Start podene på nytt','Restart the pods'],
+  ['kubectl delete -f fil.yaml','Fjern det YAML-filen oppretter','Remove what the YAML created'],
+  ['kubectl config set-context --current --namespace=navn','Bytt standard navnerom','Change the default namespace']]),
+ G('k3s på serveren','k3s on the server',false,[
+  ['curl -sfL https://get.k3s.io | sh -','Installer k3s (server)','Install k3s (server)'],
+  ['sudo systemctl status k3s','Status for k3s-tjenesten','k3s service status'],
+  ['sudo journalctl -u k3s -f','Følg k3s-loggen','Follow the k3s log'],
+  ['sudo k3s kubectl get nodes','kubectl som følger med k3s','The kubectl bundled with k3s'],
+  ['sudo cat /etc/rancher/k3s/k3s.yaml','Kubeconfig (kopier til ~/.kube/config)','Kubeconfig (copy to ~/.kube/config)'],
+  ['sudo cat /var/lib/rancher/k3s/server/node-token','Token for å legge til flere noder','Token for joining more nodes'],
+  ['/usr/local/bin/k3s-uninstall.sh','Avinstaller k3s','Uninstall k3s']])
+ ]},
+
+{id:'office',side:1,color:'#34d399',n:{no:'Office og Teams',en:'Office & Teams'},
+ d:{no:'Hurtigtaster i Teams, Outlook og Excel (Windows)',en:'Shortcuts in Teams, Outlook and Excel (Windows)'},
+ groups:[
+ G('Teams','Teams',true,[
+  ['Ctrl+E','Søk og kommandoer','Search and commands'],
+  ['Ctrl+Shift+M','Mikrofon av/på i møte','Mute/unmute in a meeting'],
+  ['Ctrl+Shift+O','Kamera av/på i møte','Camera on/off in a meeting'],
+  ['Ctrl+Shift+H','Legg på','Hang up'],
+  ['Ctrl+Shift+K','Løft/senk hånden','Raise/lower your hand'],
+  ['Ctrl+Shift+X','Utvid skrivefeltet','Expand the compose box'],
+  ['Ctrl+1','Gå til Aktivitet (Ctrl+2 Chat, Ctrl+3 Team, Ctrl+4 Kalender)','Go to Activity (Ctrl+2 Chat, Ctrl+3 Teams, Ctrl+4 Calendar)']]),
+ G('Outlook','Outlook',true,[
+  ['Ctrl+N','Ny e-post','New email'],
+  ['Ctrl+R','Svar (Ctrl+Shift+R svar alle)','Reply (Ctrl+Shift+R reply all)'],
+  ['Ctrl+Enter','Send','Send'],
+  ['Ctrl+Shift+M','Ny e-post fra hvor som helst','New email from anywhere'],
+  ['Ctrl+2','Gå til kalender (Ctrl+1 post)','Go to Calendar (Ctrl+1 Mail)'],
+  ['Ctrl+Shift+A','Ny avtale','New appointment'],
+  ['Ctrl+Shift+Q','Ny møteinnkalling','New meeting request'],
+  ['Ctrl+E','Søk','Search']]),
+ G('Excel','Excel',true,[
+  ['Ctrl+Shift+L','Slå filter av/på','Toggle filter'],
+  ['Ctrl+T','Gjør området til tabell','Turn the range into a table'],
+  ['Ctrl+;','Sett inn dagens dato','Insert today\'s date'],
+  ['Ctrl+Space','Marker hele kolonnen (Shift+Space for rad)','Select the whole column (Shift+Space for row)'],
+  ['F4','Lås cellereferanse ($) eller gjenta forrige handling','Lock a cell reference ($) or repeat the last action'],
+  ['Alt+=','Autosum','AutoSum'],
+  ['Ctrl+Arrow','Hopp til kanten av dataområdet','Jump to the edge of the data region'],
+  ['Ctrl+1','Formater celler','Format cells']]),
+ G('Alle Office-apper','All Office apps',true,[
+  ['Alt','Vis tastekoder på båndet','Show key tips on the ribbon'],
+  ['Ctrl+S','Lagre','Save'],
+  ['Ctrl+F','Søk','Find'],
+  ['F12','Lagre som','Save as']])
+ ]},
+{id:'python',side:-1,color:'#facc15',n:{no:'Python',en:'Python'},
+ d:{no:'Virtuelle miljøer, pakker og små verktøy du bruker hele tiden',en:'Virtual environments, packages and small tools you use all the time'},
+ groups:[
+ G('Virtuelt miljø','Virtual environment',false,[
+  ['python3 -m venv .venv','Lag et virtuelt miljø i prosjektet','Create a virtual environment in the project'],
+  ['source .venv/bin/activate','Aktiver (Linux/macOS)','Activate (Linux/macOS)'],
+  ['.venv\\Scripts\\Activate.ps1','Aktiver (Windows PowerShell)','Activate (Windows PowerShell)'],
+  ['deactivate','Forlat miljøet','Leave the environment'],
+  ['which python','Sjekk at du bruker miljøets python','Check that you use the environment python']]),
+ G('Pakker','Packages',false,[
+  ['pip install pakke','Installer en pakke','Install a package'],
+  ['pip install -r requirements.txt','Installer fra liste','Install from a list'],
+  ['pip freeze > requirements.txt','Lagre installerte pakker til liste','Save installed packages to a list'],
+  ['pip list --outdated','Hvilke pakker kan oppdateres','Which packages can be updated'],
+  ['python3 -m pip install --upgrade pip','Oppdater pip','Upgrade pip'],
+  ['uv venv && uv pip install pakke','Det raske alternativet uv (hvis installert)','The fast alternative uv (if installed)']]),
+ G('Små verktøy','Handy tools',false,[
+  ['python3 -m http.server 8000','Server mappen på port 8000 (fint for CmdBrain)','Serve the folder on port 8000 (handy for CmdBrain)'],
+  ['python3 -m json.tool fil.json','Formater JSON pent','Pretty-print JSON'],
+  ['python3 -c "print(2**10)"','Kjør en enkel linje','Run a one-liner'],
+  ['python3 -m pytest -q','Kjør tester kort','Run tests quietly'],
+  ['python3 -m pdb skript.py','Feilsøk steg for steg','Debug step by step']])
+ ]},
+
+{id:'regex',side:-1,color:'#f9a8d4',n:{no:'Regex',en:'Regex'},
+ d:{no:'Regulære uttrykk: byggeklossene og noen ferdige mønstre (grep -P, PowerShell -match, VS Code)',en:'Regular expressions: the building blocks and some ready patterns (grep -P, PowerShell -match, VS Code)'},
+ groups:[
+ G('Byggeklosser','Building blocks',false,[
+  ['.','Hvilket som helst tegn','Any character'],
+  ['^  $','Start og slutt på linjen','Start and end of the line'],
+  ['\\d  \\w  \\s','Siffer, ordtegn, mellomrom','Digit, word character, whitespace'],
+  ['[abc]  [^abc]','Ett av tegnene / alt unntatt dem','One of the characters / anything but them'],
+  ['a|b','a eller b','a or b'],
+  ['(abc)','Gruppe som kan hentes ut','Capture group'],
+  ['(?:abc)','Gruppe uten å fange','Non-capturing group'],
+  ['\\b','Ordgrense','Word boundary']]),
+ G('Mengder','Quantifiers',false,[
+  ['*','Null eller flere','Zero or more'],
+  ['+','En eller flere','One or more'],
+  ['?','Null eller én','Zero or one'],
+  ['{3}  {2,5}','Nøyaktig 3 / mellom 2 og 5','Exactly 3 / between 2 and 5'],
+  ['.*?','Så få som mulig (lat)','As few as possible (lazy)'],
+  ['(?=abc)','Etterfulgt av abc (lookahead)','Followed by abc (lookahead)']]),
+ G('Ferdige mønstre','Ready patterns',false,[
+  ['\\b\\d{1,3}(\\.\\d{1,3}){3}\\b','IPv4-adresse (grov)','IPv4 address (rough)'],
+  ['[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+','E-postadresse (grov)','Email address (rough)'],
+  ['^\\s*$','Tomme linjer','Empty lines'],
+  ['\\d{4}-\\d{2}-\\d{2}','Dato som 2026-12-05','Date like 2026-12-05'],
+  ['grep -P "\\d{3}" fil','Bruk Perl-regex i grep','Use Perl regex in grep'],
+  ['"tekst" -match "\\d+"','Regex i PowerShell, treff i $Matches','Regex in PowerShell, hits in $Matches']])
+ ]},
+
+{id:'proxmox',side:-1,color:'#fb923c',n:{no:'Proxmox',en:'Proxmox'},
+ d:{no:'Virtuelle maskiner (qm), containere (pct), lagring og sikkerhetskopi fra skallet',en:'Virtual machines (qm), containers (pct), storage and backup from the shell'},
+ groups:[
+ G('VM-er (qm)','VMs (qm)',false,[
+  ['qm list','List virtuelle maskiner','List virtual machines'],
+  ['qm start 100','Start VM 100','Start VM 100'],
+  ['qm shutdown 100','Slå av pent (qm stop for hardt)','Shut down gracefully (qm stop for hard)'],
+  ['qm status 100','Status for VM-en','VM status'],
+  ['qm config 100','Vis oppsettet','Show the config'],
+  ['qm snapshot 100 navn','Ta øyeblikksbilde','Take a snapshot'],
+  ['qm unlock 100','Fjern lås etter avbrutt oppgave','Remove a lock after an aborted task']]),
+ G('Containere (pct)','Containers (pct)',false,[
+  ['pct list','List LXC-containere','List LXC containers'],
+  ['pct start 200','Start container','Start a container'],
+  ['pct enter 200','Åpne skall inni containeren','Open a shell inside the container'],
+  ['pct config 200','Vis oppsettet','Show the config']]),
+ G('Lagring, backup og klynge','Storage, backup & cluster',false,[
+  ['pvesm status','Status for lagringsplasser','Storage status'],
+  ['vzdump 100 --storage lagring --mode snapshot','Sikkerhetskopier VM 100','Back up VM 100'],
+  ['pveversion -v','Versjoner av alle pakker','Versions of all packages'],
+  ['pvecm status','Klyngestatus og quorum','Cluster status and quorum'],
+  ['pvesh get /nodes','API-et fra kommandolinjen','The API from the command line'],
+  ['journalctl -u pveproxy -f','Følg loggen til web-grensesnittet','Follow the web UI log']])
+ ]},
+
+{id:'fortigate',side:-1,color:'#ef4444',n:{no:'FortiGate',en:'FortiGate'},
+ d:{no:'FortiOS-kommandolinjen: status, rutetabell, pakkesniffing og flytfeilsøking',en:'The FortiOS CLI: status, routing table, packet sniffing and flow debugging'},
+ groups:[
+ G('Status','Status',false,[
+  ['get system status','Versjon, serienummer, oppetid','Version, serial number, uptime'],
+  ['get system performance status','CPU, minne og sesjoner','CPU, memory and sessions'],
+  ['diagnose sys top 2 30','Prosesser live (q avslutter)','Live processes (q quits)'],
+  ['get system interface physical','Fysiske porter og status','Physical ports and status'],
+  ['get router info routing-table all','Hele rutetabellen','The full routing table'],
+  ['get system arp','ARP-tabellen','The ARP table']]),
+ G('Feilsøking','Troubleshooting',false,[
+  ['execute ping 8.8.8.8','Ping fra brannmuren','Ping from the firewall'],
+  ['execute traceroute 8.8.8.8','Traceroute fra brannmuren','Traceroute from the firewall'],
+  ['diagnose sniffer packet any "host 10.0.0.5" 4 20','Fang pakker for en vert (20 stk)','Capture packets for a host (20 packets)'],
+  ['diagnose sys session filter src 10.0.0.5','Filtrer sesjoner på kilde','Filter sessions by source'],
+  ['diagnose sys session list','Vis sesjoner etter filteret','Show sessions matching the filter'],
+  ['diagnose sys session clear','Tøm sesjoner etter filteret (pass opp)','Clear sessions matching the filter (careful)']]),
+ G('Flytfeilsøking (hvorfor blir pakken stoppet)','Flow debug (why is the packet dropped)',false,[
+  ['diagnose debug flow filter addr 10.0.0.5','1. Filtrer på adresse','1. Filter on address'],
+  ['diagnose debug flow show function-name enable','2. Vis funksjonsnavn','2. Show function names'],
+  ['diagnose debug flow trace start 100','3. Spor 100 pakker','3. Trace 100 packets'],
+  ['diagnose debug enable','4. Slå på debug','4. Turn debug on'],
+  ['diagnose debug disable','5. Slå av når du er ferdig','5. Turn off when done'],
+  ['diagnose debug reset','6. Nullstill filter','6. Reset filters']]),
+ G('VPN og oppsett','VPN & config',false,[
+  ['diagnose vpn ike gateway list','IPsec fase 1','IPsec phase 1'],
+  ['diagnose vpn tunnel list','IPsec tunneler og trafikk','IPsec tunnels and traffic'],
+  ['show firewall policy','Vis alle policyer','Show all policies'],
+  ['show system interface','Vis oppsett for grensesnitt','Show interface config'],
+  ['execute backup config tftp fil.conf server','Sikkerhetskopi av konfigurasjon','Back up the configuration']])
+ ]},
+
+{id:'unifi',side:1,color:'#3b82f6',n:{no:'UniFi',en:'UniFi'},
+ d:{no:'Nettverksgrenen: SSH på UniFi-enheter, adopsjon, tilbakestilling og kontroller',en:'The network branch: SSH on UniFi devices, adoption, reset and the controller'},
+ groups:[
+ G('På enheten (SSH)','On the device (SSH)',false,[
+  ['ssh admin@ip-til-enhet','Logg på enheten med enhetspassordet fra Network','Log in to the device with the device password from Network'],
+  ['info','Modell, firmware og hvilken kontroller den snakker med','Model, firmware and which controller it talks to'],
+  ['set-inform http://kontroller:8080/inform','Pek enheten mot kontrolleren','Point the device at the controller'],
+  ['set-default','Nullstill enheten til fabrikk (sletter oppsett)','Reset the device to factory (wipes config)'],
+  ['reboot','Start enheten på nytt','Reboot the device'],
+  ['tcpdump -i br0 -n host 10.0.0.5','Fang trafikk på enheten (hvis tilgjengelig)','Capture traffic on the device (if available)']]),
+ G('Kontroller (Linux)','Controller (Linux)',false,[
+  ['sudo systemctl status unifi','Status for kontrolleren','Controller status'],
+  ['sudo systemctl restart unifi','Start kontrolleren på nytt','Restart the controller'],
+  ['sudo tail -f /usr/lib/unifi/logs/server.log','Følg serverloggen','Follow the server log'],
+  ['sudo ss -tulpn | grep -E "8080|8443|3478"','Sjekk at de viktigste portene lytter','Check that the key ports listen']]),
+ G('Porter å huske','Ports to remember',false,[
+  ['8080/tcp','Enhet til kontroller (inform)','Device to controller (inform)'],
+  ['8443/tcp','Webgrensesnittet','The web UI'],
+  ['3478/udp','STUN','STUN'],
+  ['10001/udp','Finn enheter på nettet (discovery)','Device discovery'],
+  ['Reset-knapp 5 sek','Start på nytt, 10 sek eller mer nullstiller (varierer per modell)','Restart, 10 s or more factory-resets (varies by model)']])
+ ]},
+
+{id:'exchange',side:1,color:'#38bdf8',n:{no:'Exchange PS',en:'Exchange PS'},
+ d:{no:'Exchange Online og Teams fra PowerShell. Meldingssporing bruker Get-MessageTraceV2 (Microsoft Learn)',en:'Exchange Online and Teams from PowerShell. Message trace uses Get-MessageTraceV2 (Microsoft Learn)'},
+ groups:[
+ G('Koble til','Connect',false,[
+  ['Install-Module ExchangeOnlineManagement','Installer modulen','Install the module'],
+  ['Connect-ExchangeOnline -UserPrincipalName admin@firma.no','Koble til Exchange Online','Connect to Exchange Online'],
+  ['Disconnect-ExchangeOnline -Confirm:$false','Koble fra','Disconnect'],
+  ['Install-Module MicrosoftTeams','Installer Teams-modulen','Install the Teams module'],
+  ['Connect-MicrosoftTeams','Koble til Teams','Connect to Teams']]),
+ G('Postbokser','Mailboxes',false,[
+  ['Get-Mailbox -ResultSize Unlimited','List alle postbokser','List all mailboxes'],
+  ['Get-MailboxStatistics bruker | ft DisplayName,TotalItemSize','Størrelse på en postboks','Size of a mailbox'],
+  ['Add-MailboxPermission -Identity delt -User bruker -AccessRights FullAccess -AutoMapping $false','Gi full tilgang til delt postboks','Grant full access to a shared mailbox'],
+  ['Get-MailboxPermission delt','Hvem har tilgang','Who has access'],
+  ['Get-InboxRule -Mailbox bruker','Innboksregler (sjekk mistenkelig videresending)','Inbox rules (check for suspicious forwarding)'],
+  ['Get-MailboxFolderPermission bruker:\\Kalender','Hvem ser kalenderen','Who can see the calendar']]),
+ G('Meldingssporing og regler','Message trace & rules',false,[
+  ['Get-MessageTraceV2 -SenderAddress a@firma.no -StartDate (Get-Date).AddDays(-2) -EndDate (Get-Date)','Spor meldinger fra en avsender siste to døgn','Trace messages from a sender for the last two days'],
+  ['Get-MessageTraceV2 -RecipientAddress b@firma.no -Status Failed','Mislykkede leveranser til en mottaker','Failed deliveries to a recipient'],
+  ['Get-TransportRule | ft Name,State,Priority','Transportregler','Transport rules'],
+  ['Get-Mailbox | ? ForwardingSmtpAddress','Postbokser med ekstern videresending','Mailboxes with external forwarding']]),
+ G('Teams','Teams',false,[
+  ['Get-Team -DisplayName "navn"','Finn et team','Find a team'],
+  ['Get-TeamUser -GroupId id','Medlemmer i et team','Members of a team'],
+  ['Get-CsOnlineUser -Identity bruker','Teams-oppsett for en bruker','Teams config for a user']])
+ ]}
+
+];
+
+
+/* ============================================================
+   HOVEDKATEGORIER: hvilke kategorier hører under hvilken gren.
+   Flytt en kategori ved å endre id-listen.
+   ============================================================ */
+const MAINS=[
+ {id:'win',side:-1,color:'#4f8cff',n:{no:'Windows',en:'Windows'},
+  d:{no:'Windows, CMD, PowerShell, Intune, Exchange, Office og nettleser',en:'Windows, CMD, PowerShell, Intune, Exchange, Office and browser'},
+  topics:['windows','cmd','powershell','intune','exchange','office','browser']},
+ {id:'mac',side:-1,color:'#c9d4e6',n:{no:'Mac',en:'Mac'},
+  d:{no:'macOS-hurtigtaster og terminal',en:'macOS shortcuts and terminal'},
+  topics:['macos']},
+ {id:'linux',side:1,color:'#ff6b3d',n:{no:'Linux',en:'Linux'},
+  d:{no:'Ubuntu, tmux, SSH, Docker, k3s, Proxmox og nettverksutstyr',en:'Ubuntu, tmux, SSH, Docker, k3s, Proxmox and network gear'},
+  topics:['ubuntu','tmux','ssh','docker','k8s','proxmox','fortigate','unifi']},
+ {id:'dev',side:1,color:'#a3e635',n:{no:'Dev',en:'Dev'},
+  d:{no:'Claude, Copilot, Git, VS Code, vim, Python, Rust og regex',en:'Claude, Copilot, Git, VS Code, vim, Python, Rust and regex'},
+  topics:['claude','copilot','git','vscode','vim','python','cargo','regex']}
+];
+
+/* ============================================================
+   RELASJONER – samme oppgave på tvers av systemer.
+   R(norsk, engelsk, ['kategori-id|punktets tekst', ...])
+   ============================================================ */
+const R=(no,en,keys)=>({n:{no:no,en:en},keys:keys});
+const RELS=[
+ R('Lås skjermen','Lock the screen',['ubuntu|Super+L','windows|Win+L','macos|Ctrl+Cmd+Q']),
+ R('Bytt program','Switch apps',['ubuntu|Alt+Tab','windows|Alt+Tab','macos|Cmd+Tab']),
+ R('Lukk vindu eller program','Close a window or app',['ubuntu|Alt+F4','windows|Alt+F4','macos|Cmd+Q','macos|Cmd+W','browser|Ctrl+W']),
+ R('Vis skrivebordet','Show the desktop',['ubuntu|Super+D','windows|Win+D']),
+ R('Oversikt over vinduer','Window overview',['ubuntu|Super','windows|Win+Tab','macos|Ctrl+Up']),
+ R('Søk og start programmer','Search and launch apps',['ubuntu|Super','windows|Win+S','macos|Cmd+Space']),
+ R('Flis vindu til venstre','Tile window left',['ubuntu|Super+Left','windows|Win+Left']),
+ R('Skjermbilde av et område','Screenshot of an area',['windows|Win+Shift+S','macos|Cmd+Shift+4','ubuntu|Shift+PrtSc']),
+ R('Skjermbilde av hele skjermen','Full-screen screenshot',['windows|Win+PrtSc','macos|Cmd+Shift+3','ubuntu|PrtSc']),
+ R('Ta opp skjermen','Record the screen',['windows|Win+Alt+R','macos|Cmd+Shift+5','ubuntu|Ctrl+Alt+Shift+R']),
+ R('Oppgavebehandling og prosesser','Task manager and processes',['windows|Ctrl+Shift+Esc','macos|Cmd+Option+Esc','ubuntu|top','cmd|tasklist','powershell|Get-Process','fortigate|get system performance status']),
+ R('Kjør en kommando raskt','Run a command quickly',['windows|Win+R','ubuntu|Alt+F2']),
+ R('Innstillinger','Settings',['windows|Win+I','macos|Cmd+,','vscode|Ctrl+,']),
+ R('Ny terminalfane','New terminal tab',['ubuntu|Ctrl+Shift+T','windows|Ctrl+Shift+T','macos|Cmd+T','tmux|Ctrl+b c']),
+ R('Lukk rute eller fane','Close a pane or tab',['windows|Ctrl+Shift+W','ubuntu|Ctrl+Shift+W','tmux|Ctrl+b x']),
+ R('Del ruten side om side','Split the pane side by side',['windows|Alt+Shift+Plus','tmux|Ctrl+b %']),
+ R('Del ruten over og under','Split the pane top and bottom',['windows|Alt+Shift+Minus','tmux|Ctrl+b "']),
+ R('Flytt mellom ruter','Move between panes',['windows|Alt+Left','tmux|Ctrl+b Left']),
+ R('Kommandopalett','Command palette',['vscode|Ctrl+Shift+P','windows|Ctrl+Shift+P']),
+ R('Avbryt kommandoen','Cancel the command',['ubuntu|Ctrl+C','cmd|Ctrl+C','powershell|Ctrl+C']),
+ R('Tab-fullføring','Tab completion',['ubuntu|Tab','cmd|Tab','powershell|Tab']),
+ R('Søk i kommandohistorikken','Search command history',['ubuntu|Ctrl+R','powershell|Ctrl+R','macos|Ctrl+R']),
+ R('Tøm skjermen','Clear the screen',['ubuntu|Ctrl+L','powershell|Ctrl+L','cmd|cls']),
+ R('Zoom inn','Zoom in',['ubuntu|Ctrl+Shift+Plus','browser|Ctrl++']),
+ R('Angre','Undo',['windows|Ctrl+Z','macos|Cmd+Z','vscode|Ctrl+Z','vim|u','vim|Alt+U']),
+ R('Gjør om','Redo',['windows|Ctrl+Y','macos|Cmd+Shift+Z','vim|Ctrl+r']),
+ R('Lagre i editor','Save in an editor',['vim|:w','vim|Ctrl+O']),
+ R('Avslutt editor','Quit an editor',['vim|:q','vim|Ctrl+X']),
+ R('Søk i tekst','Search text',['ubuntu|grep -rn "tekst" .','powershell|Select-String -Path *.log -Pattern "feil"','vim|/ord','browser|Ctrl+F','vscode|Ctrl+Shift+F']),
+ R('Finn filer','Find files',['ubuntu|find . -name "*.log" -mtime -1','powershell|Get-ChildItem -Recurse -Filter *.log','macos|mdfind navn','cmd|where programnavn']),
+ R('Kopier til utklippstavlen fra kommandolinjen','Copy to the clipboard from the command line',['cmd|ipconfig /all | clip','powershell|Set-Clipboard','macos|pbcopy < fil.txt']),
+ R('Systeminformasjon','System information',['cmd|systeminfo','powershell|Get-ComputerInfo','macos|system_profiler SPHardwareDataType','windows|msinfo32']),
+ R('Versjon av operativsystemet','OS version',['cmd|winver','macos|sw_vers']),
+ R('Oppdater systemet','Update the system',['ubuntu|sudo apt update && sudo apt upgrade','macos|brew update && brew upgrade','macos|softwareupdate -l','windows|ms-settings:windowsupdate','powershell|Get-HotFix']),
+ R('Diskplass og disker','Disk space and disks',['ubuntu|df -h','ubuntu|lsblk -f','macos|diskutil list','powershell|Get-Volume','windows|diskmgmt.msc','cmd|chkdsk C: /f']),
+ R('IP-oppsett','IP configuration',['cmd|ipconfig /all','powershell|Get-NetIPConfiguration','ssh|ip -br a','macos|ipconfig getifaddr en0','fortigate|get system interface physical']),
+ R('Åpne porter og tilkoblinger','Open ports and connections',['ubuntu|ss -tulpn','ssh|ss -tulpn','cmd|netstat -ano','macos|lsof -i :443','powershell|Test-NetConnection vert -Port 443']),
+ R('DNS','DNS',['cmd|nslookup vert','powershell|Resolve-DnsName vert','ssh|dig +short vert','cmd|ipconfig /flushdns','macos|sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder']),
+ R('Ping','Ping',['cmd|ping -t vert','ssh|ping -c 4 vert','fortigate|execute ping 8.8.8.8']),
+ R('Traceroute','Traceroute',['cmd|tracert vert','fortigate|execute traceroute 8.8.8.8']),
+ R('ARP-tabellen','ARP table',['cmd|arp -a','fortigate|get system arp']),
+ R('Rutetabellen','Routing table',['cmd|route print','fortigate|get router info routing-table all']),
+ R('Fang nettverkstrafikk','Capture network traffic',['fortigate|diagnose sniffer packet any "host 10.0.0.5" 4 20','unifi|tcpdump -i br0 -n host 10.0.0.5']),
+ R('Tjenester','Services',['ubuntu|systemctl status apache2','ubuntu|sudo systemctl restart apache2','ssh|systemctl status tjeneste','powershell|Get-Service','powershell|Restart-Service -Name navn','windows|services.msc']),
+ R('Følg logger','Follow logs',['ubuntu|journalctl -u apache2 -f','ubuntu|sudo tail -f /var/log/syslog','ubuntu|less +F fil','powershell|Get-Content fil.log -Tail 50 -Wait','powershell|Get-WinEvent -LogName System -MaxEvents 20','windows|eventvwr.msc','docker|docker logs -f --tail 100 navn','k8s|kubectl logs -f navn']),
+ R('Skall inni en container','Shell inside a container',['docker|docker exec -it navn bash','k8s|kubectl exec -it navn -- sh']),
+ R('List containere og pods','List containers and pods',['docker|docker ps -a','k8s|kubectl get pods -A']),
+ R('Ressursbruk for containere','Container resource use',['docker|docker stats','k8s|kubectl top pods']),
+ R('Start og fjern et sett av tjenester','Start and remove a set of services',['docker|docker compose up -d','k8s|kubectl apply -f fil.yaml','docker|docker compose down','k8s|kubectl delete -f fil.yaml']),
+ R('Oppdater og start på nytt','Update and restart',['docker|docker compose pull && docker compose up -d','k8s|kubectl rollout restart deployment/navn']),
+ R('Kopier filer','Copy files',['ssh|scp fil bruker@vert:/sti/','ssh|rsync -avz --progress kilde/ bruker@vert:/mål/','cmd|robocopy C:\\kilde D:\\mål /E']),
+ R('Fjerntilgang','Remote access',['ssh|ssh bruker@vert','powershell|Enter-PSSession -ComputerName vert','windows|mstsc /v:server']),
+ R('Avslutt en økt','End a session',['tmux|Ctrl+b d','powershell|Exit-PSSession']),
+ R('Fortsett forrige økt','Continue the last session',['claude|claude --continue','copilot|copilot --continue','tmux|claude --continue']),
+ R('Velg en tidligere økt','Pick an earlier session',['claude|claude --resume','claude|/resume','copilot|copilot --resume','copilot|/resume']),
+ R('Komprimer samtalen','Compact the conversation',['claude|/compact','copilot|/compact']),
+ R('Se kontekstbruk','See context use',['claude|/context','copilot|/context']),
+ R('Ny gren','New branch',['claude|/branch navn','git|git switch -c ny-gren']),
+ R('Test','Tests',['cargo|cargo test','python|python3 -m pytest -q']),
+ R('Entra-status på enheten','Entra status on the device',['cmd|dsregcmd /status','intune|dsregcmd /status']),
+ R('Start maskinen på nytt','Restart the machine',['cmd|shutdown /r /t 0','intune|shutdown.exe /r /t 0']),
+ R('Koble til Exchange Online','Connect to Exchange Online',['powershell|Connect-ExchangeOnline','exchange|Connect-ExchangeOnline -UserPrincipalName admin@firma.no']),
+ R('List postbokser','List mailboxes',['powershell|Get-Mailbox -ResultSize 10','exchange|Get-Mailbox -ResultSize Unlimited'])
+];
+
+/* ============================================================
+   Tekster i grensesnittet
+   ============================================================ */
+const S={
+ no:{title:'CmdBrain',sub:'Hurtigtaster og kommandoer',menu:'Meny',theme:'Tema',favBtn:'Favoritter',fav:'☆ Favoritt (f)',favOn:'★ Favoritt (f)',favs:'★ Favoritter',favPh:'Søk i favoritter …',nofav:'Ingen favoritter ennå. Velg en kommando og trykk f.',favAdd:'Lagt til i favoritter',favDel:'Fjernet fra favoritter',pickItem:'Velg en kommando først',rel:'Relatert',noRel:'Ingen relasjoner for dette punktet',search:'Søk',searchPh:'Søk i alle kommandoer …',none:'Ingen treff',
+     portrait:'Stående',landscape:'Liggende',copy:'Kopier (Enter)',copied:'Kopiert',
+     intro:'Velg en hovedgren med tallene 1–4 eller piltastene. Inne i en gren velger tallene kategorier. Pilen mot grenen går inn, pilen mot midten går ut, og opp/ned bytter mellom punkter på samme nivå. Enter kopierer.',
+     hints:[['← ↑ ↓ →','naviger'],['Enter','kopier'],['/','søk'],['1–9','velg gren'],['M','meny'],['T','tema'],['f','favoritt'],['F','liste'],['R','relatert'],['L','språk'],['V','format'],['Esc','start']],
+     groupsLbl:'grupper',topicsLbl:'kategorier',topicLbl:'kategori',itemsLbl:'punkter',core:'Kjerne: Ubuntu, Windows og macOS',fmtTip:'Bytt mellom stående og liggende skjerm'},
+ en:{title:'CmdBrain',sub:'Shortcuts & commands',menu:'Menu',theme:'Theme',favBtn:'Favorites',fav:'☆ Favorite (f)',favOn:'★ Favorite (f)',favs:'★ Favorites',favPh:'Search favorites …',nofav:'No favorites yet. Select a command and press f.',favAdd:'Added to favorites',favDel:'Removed from favorites',pickItem:'Select a command first',rel:'Related',noRel:'No relations for this item',search:'Search',searchPh:'Search all commands …',none:'No results',
+     portrait:'Portrait',landscape:'Landscape',copy:'Copy (Enter)',copied:'Copied',
+     intro:'Pick a main branch with the keys 1–4 or the arrows. Inside a branch the numbers pick categories. The arrow toward a branch goes in, the arrow toward the center goes out, and up/down moves between items on the same level. Enter copies.',
+     hints:[['← ↑ ↓ →','navigate'],['Enter','copy'],['/','search'],['1–9','pick branch'],['M','menu'],['T','theme'],['f','favorite'],['F','list'],['R','related'],['L','language'],['V','format'],['Esc','home']],
+     groupsLbl:'groups',topicsLbl:'categories',topicLbl:'category',itemsLbl:'items',core:'Core: Ubuntu, Windows and macOS',fmtTip:'Switch between portrait and landscape screen'}
+};
+
+/* ============================================================
+   Tilstand
+   ============================================================ */
+const SVGNS='http://www.w3.org/2000/svg';
+const $=function(s){return document.querySelector(s)};
+let lang='no',fmt='portrait',fmtManual=false,sel='root';
+const nodes=new Map(), lastKid=new Map(), state=new Map();
+let root=null, raf=0, cam={x:0,y:0,tx:0,ty:0,sc:1,ax:0.5};
+let searchOpen=false, results=[], resIdx=0;
+
+function store(k,v){try{localStorage.setItem('cb_'+k,v)}catch(e){}}
+function load(k){try{return localStorage.getItem('cb_'+k)}catch(e){return null}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+/* ============================================================
+   Bygg treet
+   ============================================================ */
+function build(){
+  root={id:'root',type:'root',parent:null,kids:[],depth:0,side:0,color:'#7aa2ff'};
+  nodes.set('root',root);
+  const byId={};TOPICS.forEach(function(t){byId[t.id]=t});
+  MAINS.forEach(function(m){
+    const mn={id:m.id,type:'main',parent:root,kids:[],depth:1,side:m.side,color:m.color,data:m};
+    mn.main=mn;nodes.set(mn.id,mn);root.kids.push(mn);
+    m.topics.forEach(function(tid){
+      const t=byId[tid];if(!t){if(window.console)console.warn('Ukjent kategori:',tid);return}
+      const tn={id:t.id,type:'topic',parent:mn,kids:[],depth:2,side:m.side,color:t.color,data:t,main:mn};
+      tn.topic=tn;nodes.set(tn.id,tn);mn.kids.push(tn);
+      t.groups.forEach(function(g,gi){
+        const gn={id:t.id+'.'+gi,type:'group',parent:tn,kids:[],depth:3,side:m.side,color:t.color,data:g,topic:tn,main:mn};
+        nodes.set(gn.id,gn);tn.kids.push(gn);
+        g.items.forEach(function(it,ii){
+          const n={id:gn.id+'.'+ii,type:'item',parent:gn,kids:[],depth:4,side:m.side,color:t.color,data:it,k:!!g.k,topic:tn,main:mn};
+          nodes.set(n.id,n);gn.kids.push(n);
+        });
+      });
+    });
+  });
+}
+const T=function(){return S[lang]};
+function labelOf(n){
+  if(n.type==='root')return T().title;
+  if(n.type==='item')return n.data[0];
+  return n.data.n[lang];
+}
+function descOf(n){
+  if(n.type==='item')return n.data[lang==='no'?1:2];
+  if(n.type==='topic'||n.type==='main')return n.data.d[lang];
+  return '';
+}
+function copyOf(n){return n.data[3]!==undefined?n.data[3]:n.data[0]}
+function pathTo(n){const p=[];while(n){p.unshift(n);n=n.parent}return p}
+
+/* ============================================================
+   Layout av kartet
+   ============================================================ */
+const WID={root:104,main:150,topic:170,group:200,item:236};
+const HEI={root:104,main:46,topic:40,group:34,item:30};
+const XC={1:171,2:375,3:604,4:866};
+const ROW=46;
+const MAXC={main:14,topic:18,group:24,item:27};
+
+function layout(){
+  const pathSet=new Set(pathTo(nodes.get(sel)).map(function(n){return n.id}));
+  const vis=new Map();
+  function expanded(n){return n.kids.length>0&&pathSet.has(n.id)}
+  function measure(n){if(!expanded(n))return 1;let s=0;n.kids.forEach(function(k){s+=measure(k)});return s}
+  function place(n,top,side){
+    const h=measure(n)*ROW;
+    vis.set(n.id,{x:side*XC[n.depth],y:top+h/2});
+    if(expanded(n)){let y=top;n.kids.forEach(function(k){place(k,y,side);y+=measure(k)*ROW})}
+  }
+  vis.set('root',{x:0,y:0});
+  [-1,1].forEach(function(side){
+    const ks=root.kids.filter(function(k){return k.side===side});
+    let total=0;ks.forEach(function(k){total+=measure(k)*ROW});
+    let y=-total/2;
+    ks.forEach(function(k){place(k,y,side);y+=measure(k)*ROW});
+  });
+  return vis;
+}
+
+/* ============================================================
+   SVG-noder
+   ============================================================ */
+const BRAIN_SVG='<path d="M32 12C28 8 20 8 16 13C10 14 7 20 9 25C5 28 5 35 10 38C9 44 14 50 20 50C23 55 30 55 32 51C34 55 41 55 44 50C50 50 55 44 54 38C59 35 59 28 55 25C57 20 54 14 48 13C44 8 36 8 32 12Z"/><path d="M32 12C30 22 34 30 32 38C31 44 33 48 32 51"/><path d="M16 24C21 24 24 28 24 33M48 24C43 24 40 28 40 33M14 38C19 38 22 41 22 45M50 38C45 38 42 41 42 45"/><circle cx="24" cy="33" r="1.8" class="dot"/><circle cx="40" cy="33" r="1.8" class="dot"/><circle cx="22" cy="45" r="1.8" class="dot"/><circle cx="42" cy="45" r="1.8" class="dot"/>';
+function clip(s,m){return s.length>m?s.slice(0,m-1)+'…':s}
+function makeState(n){
+  const g=document.createElementNS(SVGNS,'g');
+  g.setAttribute('class','node '+n.type+(n.k?' k':'')+(isFav(n)?' fav':''));
+  g.style.setProperty('--c',n.color);
+  const w=WID[n.type],h=HEI[n.type];
+  const r=document.createElementNS(SVGNS,'rect');
+  r.setAttribute('x',-w/2);r.setAttribute('y',-h/2);r.setAttribute('width',w);r.setAttribute('height',h);r.setAttribute('rx',n.type==='root'?w/2:Math.min(14,h/2.2));
+  const t=document.createElementNS(SVGNS,'text');
+  t.setAttribute('text-anchor','middle');
+  g.appendChild(r);
+  if(n.type==='root'){const ic=document.createElementNS(SVGNS,'g');ic.setAttribute('class','brain');ic.setAttribute('transform','translate(-36,-37) scale(1.12)');ic.innerHTML=BRAIN_SVG;g.appendChild(ic)}
+  g.appendChild(t);
+  g.addEventListener('click',function(){select(n.id)});
+  $('#nodes').appendChild(g);
+  const s={node:n,el:g,txt:t,cx:0,cy:0,tx:0,ty:0,op:0,top:1};
+  setText(s);
+  return s;
+}
+function setText(s){
+  const n=s.node;
+  if(n.type==='root'){
+    s.txt.innerHTML='<tspan x="0" y="78">'+esc(T().title)+'</tspan><tspan class="sub" x="0" y="97">'+esc(T().sub)+'</tspan>';
+  }else{
+    s.txt.setAttribute('dy','.35em');
+    s.txt.textContent=clip((isFav(n)?'★ ':'')+labelOf(n),MAXC[n.type]);
+  }
+}
+function anchorOf(n,vis){
+  let p=n.parent;
+  while(p&&!vis.has(p.id))p=p.parent;
+  return p?p.id:'root';
+}
+function sync(){
+  const vis=layout();
+  vis.forEach(function(pos,id){
+    let s=state.get(id);
+    if(!s){
+      s=makeState(nodes.get(id));
+      const a=state.get(anchorOf(nodes.get(id),vis));
+      s.cx=a?a.cx:0;s.cy=a?a.cy:0;s.op=0;
+      state.set(id,s);
+    }
+    s.tx=pos.x;s.ty=pos.y;s.top=1;
+  });
+  state.forEach(function(s,id){
+    if(!vis.has(id)){
+      const a=vis.get(anchorOf(s.node,vis))||{x:0,y:0};
+      s.tx=a.x;s.ty=a.y;s.top=0;
+    }
+  });
+  const selPos=vis.get(sel);
+  cam.tx=-selPos.x;cam.ty=-selPos.y;
+  const sn=nodes.get(sel);
+  cam.ax=0.5+(sn.side||0)*0.09;
+  const pathIds=new Set(pathTo(sn).map(function(n){return n.id}));
+  state.forEach(function(s,id){
+    s.el.classList.toggle('sel',id===sel);
+    s.el.classList.toggle('onpath',pathIds.has(id));
+    s.el.style.display='';
+  });
+  kick();
+}
+function kick(){if(!raf)raf=requestAnimationFrame(tick)}
+function tick(){
+  raf=0;
+  let moving=false;const k=0.2;
+  state.forEach(function(s,id){
+    s.cx+=(s.tx-s.cx)*k;s.cy+=(s.ty-s.cy)*k;s.op+=(s.top-s.op)*k;
+    if(Math.abs(s.tx-s.cx)>0.3||Math.abs(s.ty-s.cy)>0.3||Math.abs(s.top-s.op)>0.02){moving=true}
+    else{s.cx=s.tx;s.cy=s.ty;s.op=s.top}
+    s.el.setAttribute('transform','translate('+s.cx.toFixed(1)+','+s.cy.toFixed(1)+')');
+    s.el.style.opacity=s.op.toFixed(2);
+    if(s.top===0&&s.op<0.03){s.el.remove();state.delete(id)}
+  });
+  cam.x+=(cam.tx-cam.x)*k;cam.y+=(cam.ty-cam.y)*k;
+  if(Math.abs(cam.tx-cam.x)>0.3||Math.abs(cam.ty-cam.y)>0.3)moving=true;else{cam.x=cam.tx;cam.y=cam.ty}
+  applyCam();drawEdges();
+  if(moving)raf=requestAnimationFrame(tick);
+}
+function applyCam(){
+  const r=$('#map').getBoundingClientRect();
+  const W=r.width,H=r.height;
+  cam.sc=Math.max(0.5,Math.min(1.1,H/560,W/1150));
+  $('#cam').setAttribute('transform','translate('+(W*cam.ax).toFixed(1)+','+(H/2).toFixed(1)+') scale('+cam.sc.toFixed(3)+') translate('+cam.x.toFixed(1)+','+cam.y.toFixed(1)+')');
+}
+function drawEdges(){
+  let out='';
+  state.forEach(function(s){
+    const n=s.node;if(!n.parent)return;
+    const p=state.get(n.parent.id);if(!p)return;
+    const side=n.side,pw=WID[n.parent.type],w=WID[n.type];
+    const x1=p.cx+side*pw/2,y1=p.cy,x2=s.cx-side*w/2,y2=s.cy,mx=(x1+x2)/2;
+    const op=Math.min(s.op,p.op)*0.85;
+    out+='<path class="edge" d="M'+x1.toFixed(1)+' '+y1.toFixed(1)+' C'+mx.toFixed(1)+' '+y1.toFixed(1)+','+mx.toFixed(1)+' '+y2.toFixed(1)+','+x2.toFixed(1)+' '+y2.toFixed(1)+'" stroke="'+n.color+'" stroke-width="'+(n.type==='main'?3.4:n.type==='topic'?2.6:1.8)+'" opacity="'+op.toFixed(2)+'"/>';
+  });
+  $('#edges').innerHTML=out;
+}
+
+/* ============================================================
+   Detaljpanel
+   ============================================================ */
+function keysHtml(label){
+  return label.split(' ').map(function(seq){
+    return seq.split('+').map(function(k){return '<kbd>'+esc(k)+'</kbd>'}).join('<span class="plus">+</span>');
+  }).join('<span class="then">›</span>');
+}
+function lblHtml(n){return n.k?keysHtml(n.data[0]):'<code>'+esc(n.data[0])+'</code>'}
+function rowHtml(n,showTopic){
+  const star=isFav(n)?'<span class="fs">★</span>':'';
+  const rl=relOf.has(n.id)?'<span class="rl" title="'+esc(T().rel)+'">⇄</span>':'';
+  const tp=showTopic?'<b class="tg" style="color:'+n.color+'">'+esc(labelOf(n.topic))+'</b> · ':'';
+  return '<div class="row'+(n.id===sel?' sel':'')+'" data-id="'+n.id+'" style="--c:'+n.color+'"><div class="lbl">'+star+lblHtml(n)+rl+'</div><div class="dsc">'+tp+esc(descOf(n))+'</div></div>';
+}
+function crumbsHtml(n){
+  return '<div class="crumbs">'+pathTo(n).map(function(p,i,a){
+    return (i?'<span>›</span>':'')+'<span class="crumb'+(i===a.length-1?' cur':'')+'" data-id="'+p.id+'" style="'+(p.type!=='root'?'color:'+p.color:'')+'">'+esc(clip(labelOf(p),30))+'</span>';
+  }).join('')+'</div>';
+}
+function tileHtml(t,i){
+  let cnt=0,grp=0;
+  (t.type==='main'?t.kids:[t]).forEach(function(x){x.kids.forEach(function(g){grp++;cnt+=g.kids.length})});
+  const sub=t.type==='main'?t.kids.length+' '+(t.kids.length===1?T().topicLbl:T().topicsLbl)+' · '+cnt+' '+T().itemsLbl:grp+' '+T().groupsLbl+' · '+cnt+' '+T().itemsLbl;
+  return '<div class="tile" data-id="'+t.id+'" style="--c:'+t.color+'"><b><i>'+(i<9?i+1:i===9?0:'·')+'</i>'+esc(labelOf(t))+'</b><p>'+esc(descOf(t))+'</p><p><em>'+sub+'</em></p></div>';
+}
+function renderDetail(){
+  const n=nodes.get(sel);let h='';
+  h+=crumbsHtml(n);
+  if(n.type==='root'){
+    h+='<h1>'+esc(T().title)+'</h1><p class="help">'+esc(T().intro)+'</p>';
+    h+='<div class="tiles">'+root.kids.map(function(t,i){
+      return tileHtml(t,i);
+    }).join('')+'</div>';
+    const fl=favNodes();
+    if(fl.length)h+='<div class="sect" style="--c:#fbbf24"><h2>'+esc(T().favs)+' <small>'+fl.length+'</small></h2>'+fl.map(function(x){return rowHtml(x,true)}).join('')+'</div>';
+  }else if(n.type==='main'){
+    h+='<h1 style="color:'+n.color+'">'+esc(labelOf(n))+'</h1><p class="lead">'+esc(descOf(n))+'</p>';
+    h+='<div class="tiles">'+n.kids.map(function(t,i){return tileHtml(t,i)}).join('')+'</div>';
+  }else if(n.type==='topic'){
+    h+='<h1 style="color:'+n.color+'">'+esc(labelOf(n))+'</h1><p class="lead">'+esc(descOf(n))+'</p>';
+    n.kids.forEach(function(g){
+      h+='<div class="sect" style="--c:'+n.color+'"><h2 data-id="'+g.id+'">'+esc(labelOf(g))+' <small>'+g.kids.length+'</small></h2>'+g.kids.map(rowHtml).join('')+'</div>';
+    });
+  }else if(n.type==='group'){
+    h+='<h1 style="color:'+n.color+'">'+esc(labelOf(n))+'</h1><p class="lead">'+esc(labelOf(n.parent))+'</p>';
+    h+='<div class="sect" style="--c:'+n.color+'">'+n.kids.map(rowHtml).join('')+'</div>';
+  }else{
+    h+='<div class="card" style="--c:'+n.color+'"><div class="big">'+lblHtml(n)+'</div><div class="desc">'+esc(descOf(n))+'</div><button class="copybtn" data-copy="1">⧉ '+esc(T().copy)+'</button> <button class="favbtn" data-fav="1">'+esc(isFav(n)?T().favOn:T().fav)+'</button></div>';
+    (relOf.get(n.id)||[]).forEach(function(g){
+      h+='<div class="sect rel" style="--c:'+n.color+'"><h2>⇄ '+esc(T().rel)+': '+esc(g.r.n[lang])+' <small>'+g.o.length+'</small></h2>'+g.o.map(function(x){return rowHtml(x,true)}).join('')+'</div>';
+    });
+    h+='<div class="sect" style="--c:'+n.color+'"><h2 data-id="'+n.parent.id+'">'+esc(labelOf(n.parent))+' <small>'+n.parent.kids.length+'</small></h2>'+n.parent.kids.map(rowHtml).join('')+'</div>';
+  }
+  const d=$('#detail');
+  d.innerHTML=h;
+  const cur=d.querySelector('.row.sel');
+  if(cur){cur.scrollIntoView({block:'nearest'})}else{d.scrollTop=0}
+}
+
+/* ============================================================
+   Valg og navigasjon
+   ============================================================ */
+function select(id){
+  if(!nodes.has(id))return;
+  sel=id;
+  const n=nodes.get(id);
+  if(n.parent)lastKid.set(n.parent.id,id);
+  store('sel',id);
+  sync();renderDetail();updateChips();
+}
+function bump(){
+  const m=$('#mapwrap');m.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:160});
+}
+function kidFor(n,side){
+  const list=n.kids.filter(function(k){return side===undefined||k.side===side});
+  if(!list.length)return null;
+  const rem=lastKid.get(n.id);
+  const hit=list.find(function(k){return k.id===rem});
+  return hit||list[0];
+}
+function go(dir){
+  const n=nodes.get(sel);
+  if(dir==='up'||dir==='down'){
+    if(!n.parent){bump();return}
+    const sibs=n.parent.kids.filter(function(k){return k.side===n.side});
+    const i=sibs.indexOf(n);
+    const j=(i+(dir==='down'?1:-1)+sibs.length)%sibs.length;
+    select(sibs[j].id);return;
+  }
+  const want=dir==='right'?1:-1;
+  if(n.type==='root'){const c=kidFor(n,want);if(c)select(c.id);else bump();return}
+  if(n.side===want){const c=kidFor(n);if(c)select(c.id);else bump()}
+  else select(n.parent.id);
+}
+function enter(){
+  const n=nodes.get(sel);
+  if(n.type==='item'){doCopy(copyOf(n));return}
+  if(n.type==='root'){const c=kidFor(n,1);if(c)select(c.id);return}
+  const c=kidFor(n);if(c)select(c.id);
+}
+function doCopy(text){
+  function ok(){toast(T().copied+': '+clip(text.replace(/\s+/g,' '),48))}
+  if(navigator.clipboard&&window.isSecureContext){
+    navigator.clipboard.writeText(text).then(ok,function(){fallbackCopy(text,ok)});
+  }else fallbackCopy(text,ok);
+}
+function fallbackCopy(text,ok){
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');ok()}catch(e){}
+  ta.remove();
+}
+let toastTimer=0;
+function toast(msg){
+  const t=$('#toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},1400);
+}
+
+/* ============================================================
+   Søk
+   ============================================================ */
+let favMode=false;
+function openSearch(fav){
+  favMode=fav===true;searchOpen=true;$('#sov').hidden=false;
+  const i=$('#sin');i.value='';i.placeholder=favMode?T().favPh:T().searchPh;i.focus();runSearch();
+}
+function closeSearch(){searchOpen=false;$('#sov').hidden=true}
+function runSearch(){
+  const q=$('#sin').value.trim().toLowerCase();
+  const terms=q.split(/\s+/).filter(Boolean);
+  results=[];
+  nodes.forEach(function(n){
+    if(n.type!=='item')return;
+    if(favMode&&!isFav(n))return;
+    const hay=(n.data[0]+' '+n.data[1]+' '+n.data[2]+' '+n.parent.data.n.no+' '+n.parent.data.n.en+' '+n.topic.data.n.no).toLowerCase();
+    if(terms.every(function(t){return hay.indexOf(t)>-1}))results.push(n);
+  });
+  results=results.slice(0,60);resIdx=0;drawResults();
+}
+function drawResults(){
+  const box=$('#sres');
+  if(!results.length){box.innerHTML='<div class="none">'+esc(favMode?T().nofav:T().none)+'</div>';return}
+  box.innerHTML=results.map(function(n,i){
+    return '<div class="res'+(i===resIdx?' on':'')+'" data-i="'+i+'" style="--c:'+n.color+'"><div><code>'+esc(clip(n.data[0],60))+'</code><small>'+esc(labelOf(n.topic))+' › '+esc(labelOf(n.parent))+'</small></div><div>'+esc(descOf(n))+'</div></div>';
+  }).join('');
+  const on=box.querySelector('.res.on');if(on)on.scrollIntoView({block:'nearest'});
+}
+function pickResult(i){
+  const n=results[i];if(!n)return;
+  closeSearch();select(n.id);
+}
+
+/* ============================================================
+   Meny, språk, format
+   ============================================================ */
+function buildChips(){
+  $('#chips').innerHTML=root.kids.map(function(m,i){
+    return '<div class="cgrp"><button class="chip main" data-id="'+m.id+'" style="--c:'+m.color+'"><i>'+(i+1)+'</i><span>'+esc(labelOf(m))+'</span></button>'+
+      m.kids.map(function(t){return '<button class="chip" data-id="'+t.id+'" style="--c:'+t.color+'"><span>'+esc(labelOf(t))+'</span></button>'}).join('')+'</div>';
+  }).join('');
+}
+function updateChips(){
+  const n=nodes.get(sel);
+  document.querySelectorAll('.chip').forEach(function(c){
+    const cn=nodes.get(c.dataset.id);
+    c.classList.toggle('on',cn.type==='main'?n.main===cn:!!n.topic&&n.topic===cn);
+    c.querySelector('span').textContent=labelOf(cn);
+  });
+}
+function applyLang(){
+  document.documentElement.lang=lang;
+  $('#lblSearch').textContent=T().search;
+  $('#lblMenu').textContent=T().menu;
+  $('#lblTheme').textContent=T().theme;
+  $('#lblFav').textContent=T().favBtn;
+  document.querySelectorAll('#langSeg button').forEach(function(b){b.classList.toggle('on',b.dataset.l===lang)});
+  $('#hints').innerHTML=T().hints.map(function(h){return '<span><b>'+esc(h[0])+'</b> '+esc(h[1])+'</span>'}).join('');
+  $('#bFmt').title=T().fmtTip;
+  $('#sin').placeholder=T().searchPh;
+  document.title=T().title;
+  state.forEach(setText);
+  updateFmtBtn();updateChips();renderDetail();
+  if(searchOpen)drawResults();
+}
+function setLang(l){lang=l;store('lang',l);applyLang()}
+function updateFmtBtn(){
+  $('#fmtIcon').textContent=fmt==='portrait'?'▯':'▭';
+  $('#fmtTxt').textContent=fmt==='portrait'?T().portrait:T().landscape;
+}
+function setFmt(f,manual){
+  fmt=f;if(manual){fmtManual=true;store('fmt',f)}
+  document.body.className=f;
+  updateFmtBtn();
+  requestAnimationFrame(function(){applyCam();drawEdges();kick()});
+}
+function autoFmt(){return window.innerHeight>window.innerWidth?'portrait':'landscape'}
+
+/* ============================================================
+   Hendelser
+   ============================================================ */
+document.addEventListener('keydown',function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(searchOpen){
+    if(e.key==='Escape'){e.preventDefault();closeSearch()}
+    else if(e.key==='ArrowDown'){e.preventDefault();if(results.length){resIdx=(resIdx+1)%results.length;drawResults()}}
+    else if(e.key==='ArrowUp'){e.preventDefault();if(results.length){resIdx=(resIdx-1+results.length)%results.length;drawResults()}}
+    else if(e.key==='Enter'){e.preventDefault();pickResult(resIdx)}
+    return;
+  }
+  const k=e.key;
+  if(k==='ArrowUp'){e.preventDefault();go('up')}
+  else if(k==='ArrowDown'){e.preventDefault();go('down')}
+  else if(k==='ArrowLeft'){e.preventDefault();go('left')}
+  else if(k==='ArrowRight'){e.preventDefault();go('right')}
+  else if(k==='Enter'){e.preventDefault();enter()}
+  else if(k==='Escape'||k==='Home'){e.preventDefault();select('root')}
+  else if(k==='/'){e.preventDefault();openSearch(false)}
+  else if(k==='l'||k==='L'){setLang(lang==='no'?'en':'no')}
+  else if(k==='v'||k==='V'){setFmt(fmt==='portrait'?'landscape':'portrait',true)}
+  else if(k==='m'||k==='M'){menu()}
+  else if(k==='t'||k==='T'){nextTheme()}
+  else if(k==='f'){toggleFav(nodes.get(sel))}
+  else if(k==='F'){e.preventDefault();openSearch(true)}
+  else if(k==='r'||k==='R'){relJump()}
+  else if(/^[0-9]$/.test(k)){const par=nodes.get(sel).main||root;const t=par.kids[(k==='0'?10:parseInt(k,10))-1];if(t)select(t.id);else bump()}
+});
+$('#sin').addEventListener('input',runSearch);
+$('#sres').addEventListener('click',function(e){const r=e.target.closest('.res');if(r)pickResult(parseInt(r.dataset.i,10))});
+$('#sov').addEventListener('mousedown',function(e){if(e.target.id==='sov')closeSearch()});
+$('#bSearch').addEventListener('click',function(){openSearch(false)});
+$('#bFav').addEventListener('click',function(){openSearch(true)});
+$('#bFmt').addEventListener('click',function(){setFmt(fmt==='portrait'?'landscape':'portrait',true)});
+$('#langSeg').addEventListener('click',function(e){const b=e.target.closest('button');if(b)setLang(b.dataset.l)});
+function menu(on){const n=$('#chips');n.classList.toggle('open',on===undefined?!n.classList.contains('open'):on)}
+$('#bTheme').addEventListener('click',function(e){e.stopPropagation();nextTheme()});
+$('#bMenu').addEventListener('click',function(e){e.stopPropagation();menu()});
+document.addEventListener('click',function(e){if(!e.target.closest('#chips'))menu(false)});
+$('#chips').addEventListener('click',function(e){const c=e.target.closest('.chip');if(c){select(c.dataset.id);menu(false)}});
+$('#detail').addEventListener('click',function(e){
+  if(e.target.closest('[data-fav]')){toggleFav(nodes.get(sel));return}
+  if(e.target.closest('[data-copy]')){const n=nodes.get(sel);if(n.type==='item')doCopy(copyOf(n));return}
+  const el=e.target.closest('[data-id]');if(el)select(el.dataset.id);
+});
+window.addEventListener('resize',function(){
+  if(!fmtManual){const f=autoFmt();if(f!==fmt)setFmt(f,false)}
+  applyCam();drawEdges();
+});
+
+
+/* ---- Temaer ---- */
+const THEMES=[['','Standard','Default'],['terminal','Terminal','Terminal'],['paper','Papir','Paper'],['neon','Neon','Neon'],['blueprint','Blåkopi','Blueprint'],['calm','Dempet','Calm']];
+function setTheme(id,quiet){
+  const t=THEMES.find(function(x){return x[0]===id})||THEMES[0];
+  if(t[0])document.body.setAttribute('data-theme',t[0]);else document.body.removeAttribute('data-theme');
+  store('theme',t[0]);
+  if(!quiet)toast(t[lang==='no'?1:2]);
+}
+function nextTheme(){
+  const cur=document.body.getAttribute('data-theme')||'';
+  const i=THEMES.findIndex(function(x){return x[0]===cur});
+  setTheme(THEMES[(i+1)%THEMES.length][0]);
+}
+
+
+/* ---- Favoritter ---- */
+const favs=new Set();
+try{JSON.parse(load('favs')||'[]').forEach(function(k){favs.add(k)})}catch(e){}
+const byKey=new Map(), relOf=new Map();
+let relCycle=null;
+function fk(n){return n.topic.id+'|'+n.data[0]}
+function isFav(n){return !!n&&n.type==='item'&&favs.has(fk(n))}
+function favNodes(){const o=[];favs.forEach(function(k){const n=byKey.get(k);if(n)o.push(n)});return o}
+function toggleFav(n){
+  if(!n||n.type!=='item'){toast(T().pickItem);return}
+  const k=fk(n);
+  if(favs.has(k)){favs.delete(k);toast(T().favDel)}else{favs.add(k);toast(T().favAdd)}
+  store('favs',JSON.stringify(Array.from(favs)));
+  const s=state.get(n.id);
+  if(s){s.el.classList.toggle('fav',isFav(n));setText(s)}
+  renderDetail();
+}
+/* ---- Relasjoner ---- */
+function buildRels(){
+  nodes.forEach(function(n){if(n.type==='item'){const k=fk(n);if(!byKey.has(k))byKey.set(k,n)}});
+  RELS.forEach(function(r){
+    const ns=r.keys.map(function(k){const n=byKey.get(k);if(!n&&window.console)console.warn('Relasjon uten treff:',k);return n}).filter(Boolean);
+    ns.forEach(function(a){
+      const o=ns.filter(function(b){return b!==a});
+      if(!o.length)return;
+      if(!relOf.has(a.id))relOf.set(a.id,[]);
+      relOf.get(a.id).push({r:r,o:o});
+    });
+  });
+}
+function relJump(){
+  const n=nodes.get(sel);
+  let list;
+  if(relCycle&&relCycle.cur===sel){list=relCycle.list}
+  else{
+    const g=relOf.get(sel);
+    if(!g){toast(T().noRel);return}
+    const seen=new Set([sel]);list=[];
+    g.forEach(function(x){x.o.forEach(function(m){if(!seen.has(m.id)){seen.add(m.id);list.push(m)}})});
+    list.push(n);
+    relCycle={list:list,i:-1,cur:sel};
+  }
+  relCycle.i=(relCycle.i+1)%list.length;
+  const t=list[relCycle.i];
+  relCycle.cur=t.id;
+  select(t.id);
+  if(relCycle.i===list.length-1)relCycle=null;
+}
+
+/* ============================================================
+   Start
+   ============================================================ */
+build();
+buildRels();
+const sl=load('lang');
+if(sl==='no'||sl==='en')lang=sl;
+else lang=/^(nb|nn|no)/i.test(navigator.language||'')?'no':'en';
+const sf=load('fmt');
+if(sf==='portrait'||sf==='landscape'){fmt=sf;fmtManual=true}else fmt=autoFmt();
+document.body.className=fmt;
+setTheme(load('theme')||'',true);
+const ss=load('sel');
+if(ss&&nodes.has(ss))sel=ss;
+buildChips();
+state.clear();
+sync();
+// sett kamera uten animasjon ved oppstart
+state.forEach(function(s){s.cx=s.tx;s.cy=s.ty;s.op=1});
+cam.x=cam.tx;cam.y=cam.ty;
+applyLang();
+applyCam();drawEdges();
+tick();
+})();
+</script>
+</body>
+</html>
